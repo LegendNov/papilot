@@ -71,6 +71,7 @@ const updates = new Updates({ root: process.cwd(), data: process.env.PAPILOT_DAT
 const server = await buildApp({ store, workspace, manuscripts, listener, csrf: 'source-edit-test', serialGit: gitQueue(), dist: path.resolve('dist'), version: '0.9.2', connectReview: async () => review, updates });
 await server.listen({ host: '127.0.0.1', port: 0 }); listener.port = server.server.address().port;
 const origin = `http://127.0.0.1:${listener.port}`;
+// Exercise the reader's native scrollbar in headless Chromium too.
 const browser = await chromium.launch({ channel: process.env.PAPILOT_BROWSER_CHANNEL || 'chrome', headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] });
 const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 900 } });
 page.setDefaultTimeout(20000);
@@ -327,6 +328,168 @@ try {
   await page.reload(); await expect(word('pelicans')).toBeVisible({ timeout: 60000 });
   await anchorButton.click(); await expect(anchorRow.locator('.pdf-anchor-page')).toHaveText('2');
   await anchors.press('Escape');
+
+  // Reopen in Uncommitted so the first jump has to load the PDF reader.
+  // It must reach the cursor on page 1 without a second click.
+  await page.getByRole('button', { name: 'Uncommitted', exact: true }).click();
+  await expect(page.locator('.review-frame')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.review-frame')).toBeVisible();
+  const placeRoute = /\/manuscript\/source\/place\?/;
+  const locate = page.getByRole('button', { name: 'Show LaTeX source in PDF', exact: true });
+  const checkJump = async (action, start, end, number) => {
+    const [request] = await Promise.all([page.waitForRequest(placeRoute), action()]);
+    const range = new URL(request.url()).searchParams;
+    assert.ok(range.get('revision'), 'check the file revision against the PDF');
+    assert.deepEqual([range.get('file'), range.get('start'), range.get('end')], ['sections/intro.tex', String(start), String(end)]);
+    await expect(page.locator(`.page[data-page-number="${number}"] .problem-flash`)).toBeInViewport();
+  };
+  await fileMenu.click();
+  await files.getByRole('button', { name: 'intro.tex', exact: true }).click();
+  await panel.locator('.cm-line', { hasText: 'An opening paragraph' }).click();
+  await checkJump(() => locate.click(), 1, 2, 1);
+  await shot('show-in-pdf-from-changes');
+  await panel.locator('.cm-line', { hasText: 'A separate paragraph' }).click({ position: { x: 20, y: 8 } });
+  await page.keyboard.press('Shift+ArrowDown');
+  await checkJump(() => page.keyboard.press('ControlOrMeta+Shift+Enter'), 6, 8, 2);
+  const pageNumber = page.getByRole('textbox', { name: 'Page number', exact: true });
+  await expect(pageNumber).toHaveValue('2');
+  assert.equal(fs.readFileSync(intro, 'utf8'), movedSource);
+  await shot('show-in-pdf');
+
+  // The phone's source toolbar must reopen the page to show the result.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panel.locator('.cm-line', { hasText: 'An opening paragraph' }).click();
+  await shot('locate-phone');
+  await checkJump(() => locate.click(), 1, 2, 1);
+  await shot('located-phone');
+  await expect(pageNumber).toHaveValue('1');
+  await page.getByRole('button', { name: 'Back in PDF', exact: true }).click();
+  await expect(pageNumber).toHaveValue('2');
+  await page.getByRole('button', { name: 'Forward in PDF', exact: true }).click();
+  await expect(pageNumber).toHaveValue('1');
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await close.click();
+
+  // The source can change after the position arrives but before the PDF does.
+  await page.getByRole('button', { name: 'Uncommitted', exact: true }).click();
+  await expect(page.locator('.review-frame')).toBeVisible();
+  await fileMenu.click();
+  await files.getByRole('button', { name: 'intro.tex', exact: true }).click();
+  await panel.locator('.cm-line', { hasText: 'An opening paragraph' }).click();
+  const download = Promise.withResolvers();
+  const pdfRoute = /\/manuscript\.pdf\?/;
+  await page.route(pdfRoute, async route => { await download.promise; await route.continue(); }, { times: 1 });
+  try {
+    await Promise.all([page.waitForRequest(pdfRoute), locate.click()]);
+    await panel.locator('.cm-line', { hasText: 'A separate paragraph' }).click();
+  } finally { download.resolve(); }
+  await expect(word('opening')).toBeInViewport();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.locator('.problem-flash').count(), 0, 'moving the cursor cancels the queued mark');
+
+  // A separate source window keeps its own toolbar when the workspace narrows.
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'), tabs.getByRole('button', { name: 'Open in a new window', exact: true }).click(),
+  ]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await checkJump(() => popup.getByRole('button', { name: 'Show LaTeX source in PDF', exact: true }).click(), 6, 7, 2);
+  await page.setViewportSize(viewport);
+  await popup.getByRole('button', { name: 'Move back to the main window', exact: true }).click();
+
+  // Hold the manual lookup while the reader or the author does something else.
+  const delayedJump = async action => {
+    const reply = Promise.withResolvers();
+    const manual = /\/manuscript\/source\/place\?.*revision=/;
+    const hold = async route => { await reply.promise; await route.continue(); };
+    await page.route(manual, hold);
+    const response = page.waitForResponse(manual);
+    try {
+      await Promise.all([page.waitForRequest(manual), locate.click()]);
+      await action();
+    } finally { reply.resolve(); }
+    await (await response).finished();
+    await page.unroute(manual, hold);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
+
+  // Page navigation after a source request takes priority over its late reply.
+  await panel.locator('.cm-line', { hasText: 'A separate paragraph' }).click();
+  await expect(page.locator('.problem-flash')).toHaveCount(0);
+  await delayedJump(async () => {
+    await pageNumber.fill('1');
+    await pageNumber.press('Enter');
+    await expect(word('opening')).toBeInViewport();
+  });
+  assert.equal(await page.locator('.problem-flash').count(), 0, 'a late reply must not override page navigation');
+  await expect(pageNumber).toHaveValue('1');
+
+  // A queued automatic mark for a save on page 2 must yield to a manual
+  // request for page 1 even if the new PDF arrives before the manual reply.
+  const savedPdf = Promise.withResolvers();
+  const holdPdf = async route => { await savedPdf.promise; await route.continue(); };
+  await page.route(pdfRoute, holdPdf);
+  try {
+    await watchFlashes();
+    await panel.locator('.cm-line', { hasText: 'A closing paragraph' }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText(' Egrets.');
+    await Promise.all([page.waitForRequest(pdfRoute, { timeout: 60000 }), field.press('ControlOrMeta+s')]);
+    await expect.poll(flashed, { timeout: 30000 }).toContain('Egrets.');
+    await panel.locator('.cm-line', { hasText: 'An opening paragraph' }).click();
+    await delayedJump(async () => {
+      savedPdf.resolve();
+      await expect(word('Egrets')).toBeVisible();
+    });
+    await expect(page.locator('.page[data-page-number="1"] .problem-flash')).toBeInViewport();
+  } finally { savedPdf.resolve(); await page.unroute(pdfRoute, holdPdf); }
+  await expect(page.locator('.problem-flash')).toHaveCount(0);
+  const reader = page.locator('.pdf-container');
+  const dragScrollbar = async () => {
+    const { x, top, bottom } = await reader.evaluate(box => {
+      const bounds = box.getBoundingClientRect();
+      return { x: bounds.right - (bounds.width - box.clientWidth) / 2, top: bounds.top, bottom: bounds.bottom };
+    });
+    await page.mouse.move(x, top + 40);
+    await page.mouse.down();
+    await page.mouse.move(x, bottom - 40, { steps: 6 });
+    await page.mouse.up();
+  };
+  for (const scroll of [
+    async () => { await reader.hover(); await page.mouse.wheel(0, 1600); },
+    dragScrollbar,
+    () => reader.press('Control+End'),
+    // Keep the text layer focused as it is after clicking a page. reader.press would refocus the container.
+    async () => { await word('opening').click(); await page.keyboard.press('Control+End'); },
+  ]) {
+    await reader.press('Home');
+    await expect.poll(() => reader.evaluate(el => el.scrollTop)).toBe(0);
+    await delayedJump(async () => { await scroll(); await expect(pageNumber).toHaveValue('2'); });
+    assert.equal(await page.locator('.problem-flash').count(), 0, 'a late reply must not undo scrolling');
+    await expect(pageNumber).toHaveValue('2');
+  }
+  await delayedJump(async () => {
+    const before = await reader.evaluate(el => el.scrollTop);
+    await reader.press('Shift+Space');
+    await expect.poll(() => reader.evaluate(el => el.scrollTop)).toBeLessThan(before);
+  });
+  assert.equal(await page.locator('.problem-flash').count(), 0, 'a late reply must not undo keyboard scrolling');
+
+  // Changing views while a lookup is in flight must leave the new view open.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const newTask = page.locator('.manuscript-view-selector [data-task-home]');
+  await delayedJump(() => newTask.click());
+  await expect(newTask).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize(viewport);
+  await delayedJump(() => page.getByRole('button', { name: 'Uncommitted', exact: true }).click());
+  await expect(page.locator('.review-frame')).toBeVisible();
+  await page.locator('.pdf-modes').getByRole('button', { name: 'PDF', exact: true }).click();
+  await expect(word('pelicans')).toBeVisible();
+  await close.click();
+
   fs.writeFileSync(intro, movedSource.replace('A separate paragraph about pelicans.\nPelicans glide over the water.\n', ''));
   await manuscripts.written('paper', root); await compiled();
   await expect(page.locator('.pdf-anchor-row')).toContainText('Source unavailable', { timeout: 30000 });
@@ -345,7 +508,6 @@ try {
   // at the click without waiting for it, and the passage flashes once found.
   await rail.getByRole('button', { name: 'Edit source' }).click();
   await watchFlashes();
-  const placeRoute = /\/manuscript\/source\/place\?/;
   let releasePlace;
   const placeHeld = new Promise(resolve => { releasePlace = resolve; });
   await page.route(placeRoute, async route => { await placeHeld; await route.continue(); });
@@ -449,6 +611,9 @@ try {
   await expect(page.getByRole('button', { name: 'Save', exact: true }), 'unsaved changes show as a mark, not a Save button').toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Compare' }), 'comparing belongs to version management').toHaveCount(0);
   await shot('changed');
+  await field.press('ControlOrMeta+Shift+Enter');
+  await expect(page.getByText('Save this file before locating it in the compiled PDF.', { exact: true })).toBeVisible();
+  assert.equal(fs.readFileSync(intro, 'utf8'), ORIGINAL);
 
   // Saving writes the file without an agent; the PDF flashes the saved lines.
   const herons = ORIGINAL.replace('A separate paragraph about pelicans.\nPelicans glide over the water.', 'A separate paragraph about herons.\nHerons wade in the shallows.');
@@ -835,7 +1000,7 @@ try {
   }
 
   assert.deepEqual(errors, []);
-  console.log('PASS: the source tool opens the clicked passage in an editor that marks its changes since the last commit, saves without an agent, flashes the saved lines in the new PDF and the editor, reports encoding and compile errors, refuses stale saves, keeps drafts, and follows the Changes view both ways');
+  console.log('PASS: the source tool locates saved lines and selections in the PDF, opens the clicked passage in an editor that marks its changes since the last commit, saves without an agent, flashes the saved lines in the new PDF and the editor, reports encoding and compile errors, refuses stale saves, keeps drafts, and follows the Changes view both ways');
 } catch (error) {
   if (errors.length) console.error('Page errors:', errors);
   await shot('failure').catch(() => {});
