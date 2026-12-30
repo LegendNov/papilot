@@ -1,3 +1,42 @@
+# Papilot · Full development branch
+
+[功能清单 · 24 项](docs/full-version/01-功能清单.md) · [中文图文说明书](docs/full-version/02-图文说明书.md) · [示例论文](docs/full-version/示例/论文/) · [来源与署名](docs/full-version/ATTRIBUTION.md)
+
+这个分支把排版预览、LaTeX 编辑和版本管理放在同一工作区。用示例论文改两段文字，双击 PDF 中的词定位源码，再只暂存其中一处。你还可以试用表格与图片编辑，为同一篇论文分别整理术语和写作风格。请从此分支的源码启动，文末的官方下载链接对应上游发布版。
+
+![The example manuscript, its LaTeX source and the two writing libraries](docs/full-version/images/workspace.png)
+
+This fork combines visual LaTeX editing, figure and table controls, hunk staging, project navigation, draft recovery, window layout and separate domain and style libraries. The libraries can draw on local files, Zotero and Obsidian. The [illustrated walkthrough](docs/full-version/02-图文说明书.md) uses a fictitious bearing experiment.
+
+## Run this checkout
+
+Install Git, Node.js 22.22 or newer with npm, and a full TeX distribution. From a terminal, run the following commands.
+
+```sh
+git clone --branch feature/full-version --single-branch https://github.com/LegendNov/papilot.git papilot-full
+cd papilot-full
+npm ci
+npm run setup:review
+npm run build
+npm start
+```
+
+1. Open [the local workspace](http://127.0.0.1:7274). If another instance is running, set a separate `PAPILOT_PORT` and `PAPILOT_DATA` before starting.
+2. Copy the [sample paper](docs/full-version/示例/论文/) outside this checkout. Open that copy, select `main.tex` and compile it. Make an initial Git commit in the copy before trying selective staging.
+3. Change the first paragraph and the conclusion. Save, locate the changes in **Version control** and stage just one. Run `git diff --cached` in the sample repository to check what will be committed.
+4. Try the [glossary and style note](docs/full-version/示例/写作资料/) in separate libraries. The example works without connecting a private library or running an AI task.
+
+## Scope and limitations
+
+- This development snapshot is based on [Papilot b93abe8c](https://github.com/PapilotAI/papilot/commit/b93abe8c38f124a210eb384a45d63e0dcf2a0198). The upstream installers and npm package described below can differ from this checkout. Use the source workflow above. Packaging of the added modules has not been verified.
+- Save a copy before editing. Complex macros and nested layouts can require source editing. Check the resulting source and rendered pages. Recovery copies are local and can be cleared.
+- Use test data first. Before enabling analysis, check which excerpts and notes your selected agent can receive. Zotero and Obsidian integrations depend on your local configuration.
+- See the [Papilot license](LICENSE) and [source acknowledgements](docs/full-version/ATTRIBUTION.md), including the LaSuit 0.1.0 adaptations.
+
+---
+
+## Upstream Papilot README
+
 <div align="center">
 
 <img src="docs/assets/wordmark.svg#gh-light-mode-only" width="220" height="69" alt="Papilot"><img src="docs/assets/wordmark-dark.svg#gh-dark-mode-only" width="220" height="69" alt="Papilot"><br>**Next-Generation AI LaTeX Editor**
