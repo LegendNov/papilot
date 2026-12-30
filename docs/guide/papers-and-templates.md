@@ -50,7 +50,7 @@ Open a single Markdown file (`.md` or `.markdown`) to read it as a page and let 
 
 Expand **Project files** below the tasks in the sidebar to keep the file tree open while you read. Click a text file to edit it, or open a PNG or PDF for a preview. The **Main** badge marks the document that produces the current PDF. To compile another root file, hover over it or tab to its actions and choose **Set as main document**.
 
-![Project files with the thesis folder expanded and main.tex marked as the main document](../assets/project-files.png)
+![Project files with the thesis folder expanded and main.tex marked as the main document](../assets/readme-showcase/project-files.png)
 
 Choose **New file** in the tree or the **Files** menu. Enter a path such as `sections/results.tex` and press **Enter**. Papilot creates missing folders and opens the empty text file. An existing file with the same name stays intact. You can also drop files onto a folder to upload them. **Delete** in the tree removes the selected file or folder from disk after confirmation.
 
