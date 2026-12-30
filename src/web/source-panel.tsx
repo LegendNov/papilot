@@ -118,8 +118,8 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
   /** Expose live drafts for any edited file in the project (used for Typst live preview). */
   liveAll?: boolean;
   onProblems?: () => void;
-  /** The author moved to a line (0-based) of the file, in the editor. */
-  onLine?: (file: string, line: number) => void;
+  /** The author moved to a line (0-based) and column of the file, in the editor. */
+  onLine?: (file: string, line: number, column: number, text: string) => void;
   /** A task's file was saved: the review after the save, and the line (0-based) the author is at. */
   onTaskSaved?: (state: unknown, file: string, line: number) => void;
   /** The author moved a popped-out editor back to the main window. */
@@ -143,6 +143,20 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
   const currentScope = useRef(scope); currentScope.current = scope;
   const [dirty, setDirty] = useState(false);
   const [draft, setDraft] = useState<{ file: string; text: string; dirty: boolean } | null>(null);
+  // Files open in the source editor, as tabs. A tab keeps its unsaved draft
+  // when another tab is shown, so switching back restores it.
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const openTabsRef = useRef(openTabs); openTabsRef.current = openTabs;
+  const [tabDirty, setTabDirty] = useState<Record<string, boolean>>({});
+  const tabLines = useRef<Record<string, number>>({});
+  const markTabDirty = (file: string | undefined, isDirty: boolean) => {
+    if (!file) return;
+    setTabDirty(current => {
+      if (Boolean(current[file]) === isDirty) return current;
+      if (isDirty) return { ...current, [file]: true };
+      const next = { ...current }; delete next[file]; return next;
+    });
+  };
   const liveRef = useRef(liveFile); liveRef.current = liveFile;
   const liveAllRef = useRef(Boolean(liveAll)); liveAllRef.current = Boolean(liveAll);
   const syncDraft = (file?: string, text?: string, isDirty = false) => {
@@ -213,12 +227,24 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
   liveVersion.current = `${build?.workingTree ?? ''}:${build?.tree ?? ''}:${head ?? ''}:${version ?? ''}`;
   useEffect(() => {
     setEdit(null); setDirty(false); setDraft(null); followed.current = ''; request.current++;
+    setOpenTabs([]); openTabsRef.current = []; setTabDirty({}); tabLines.current = {};
     refreshToken.current++;
     removedFile.current = null;
     completions.current = null; completionRequest.current++;
     editor.current?.setCompletions(null);
     return () => { actions.current.flushDraft(); };
   }, [scope]);
+  // Every file shown in the editor joins the tab strip, once.
+  const shownFile = edit?.file?.file;
+  useEffect(() => {
+    if (!shownFile) return;
+    setOpenTabs(current => {
+      if (current.includes(shownFile)) return current;
+      const next = [...current, shownFile];
+      openTabsRef.current = next;
+      return next;
+    });
+  }, [shownFile]);
   const openFile = edit?.file?.file;
   const needsCompletions = Boolean(openFile) && completionModeFor(openFile) !== 'none';
   useEffect(() => {
@@ -248,7 +274,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
 
   // The editor is created with its tab, and asks for whatever is current
   // through these, which change on every render.
-  const actions = useRef<{ save: () => void; escape: () => boolean; typed: () => void; settleTyping: () => void; flushDraft: () => void; line: (line: number) => void; sync: () => void }>({ save: () => {}, escape: () => false, typed: () => {}, settleTyping: () => {}, flushDraft: () => {}, line: () => {}, sync: () => {} });
+  const actions = useRef<{ save: () => void; escape: () => boolean; typed: () => void; settleTyping: () => void; flushDraft: () => void; line: (line: number, column?: number) => void; sync: () => void }>({ save: () => {}, escape: () => false, typed: () => {}, settleTyping: () => {}, flushDraft: () => {}, line: () => {}, sync: () => {} });
   // One callback for the tab's whole life: a new one on each render would
   // make React detach and attach the editor every time.
   const mount = useRef((element: HTMLDivElement | null) => {
@@ -268,7 +294,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
       editor.current = new SourceCodeEditor({
         parent: element, label: t('Edit source'),
         onChange: () => actions.current.typed(), onSave: () => actions.current.save(), onEscape: () => actions.current.escape(),
-        onCursor: line => actions.current.line(line), onChangeBar: line => actions.current.line(line),
+        onCursor: (line, column) => actions.current.line(line, column), onChangeBar: line => actions.current.line(line, 0),
         onDecide: (changes, action) => reviewing.current?.decide(changes, action),
       });
       editor.current.setCompletions(completions.current);
@@ -310,6 +336,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
     shownScope.current = scope;
     view.setReadOnly(Boolean(current?.saving || file.readOnly));
     setDirty(!file.readOnly && view.text !== file.text);
+    markTabDirty(file.file, !file.readOnly && view.text !== file.text);
     syncDraft(file.file, view.text, view.text !== file.text);
     const reveal = pending.current;
     if (reveal) {
@@ -369,7 +396,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
   // A click or selection on the PDF named a passage.
   // `shownKey` names the PDF the click was on, which may still be on screen
   // while a newer one loads.
-  async function open(target: Target, shownKey?: string) {
+  async function open(target: Target, shownKey?: string, focus = true) {
     const key = shownKey ?? build?.key;
     if (!key) return;
     const id = ++request.current;
@@ -390,7 +417,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
       // the server again, so the editor opens at the click without waiting.
       // Lines typed meanwhile make it stale: then nothing marks or flashes.
       const placed = target.point && !file.drifted ? placePassage(id, key, target.page, file, anchor) : null;
-      show({ lines: file.focus, mark: true, caret: true, word: word ?? undefined, flash: placed ? placed.then(found => found === 'stale' ? null : [found ? file.passage : file.focus]) : [file.focus] });
+      show({ lines: file.focus, mark: true, caret: focus, word: word ?? undefined, flash: placed ? placed.then(found => found === 'stale' ? null : [found ? file.passage : file.focus]) : [file.focus] });
     } catch (error) {
       if (id !== request.current) return;
       update(current => ({ ...current, state: current.file ? 'ready' : 'failed', error: message(error) }));
@@ -477,9 +504,30 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
     flushDraft();
     requestedRound.current = undefined;
     removedFile.current = null;
+    setOpenTabs([]); openTabsRef.current = []; setTabDirty({});
     refreshToken.current++;
     request.current++; setEdit(null); setDirty(false); setDraft(null);
     pdf?.current?.focus();
+  }
+  // Another file open in a tab: its draft is put back when it was kept.
+  function switchTab(file: string) {
+    if (!file || latest.current?.file?.file === file) return;
+    const line = tabLines.current[file];
+    void openAt(file, line !== undefined ? { lines: [line, line + 1], mark: false, caret: true } : { lines: [0, 1], mark: false, caret: true });
+  }
+  // Closing a tab keeps its draft, so reopening the file restores unsaved text.
+  function closeTab(file: string) {
+    const current = openTabsRef.current, index = current.indexOf(file);
+    if (index < 0) return;
+    const remaining = current.filter(item => item !== file);
+    openTabsRef.current = remaining; setOpenTabs(remaining);
+    markTabDirty(file, false);
+    if (latest.current?.file?.file !== file) return;
+    flushDraft();
+    if (!remaining.length) { close(); return; }
+    const nextFile = remaining[Math.min(index, remaining.length - 1)];
+    const line = tabLines.current[nextFile];
+    void openAt(nextFile, line !== undefined ? { lines: [line, line + 1], mark: false, caret: true } : { lines: [0, 1], mark: false, caret: true });
   }
 
   // Each keystroke: whether there are unsaved changes, and the draft, a
@@ -527,6 +575,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
       if (!view || !file) return;
       const text = view.text, targetScope = shownScope.current, editedAt = draftEditedAt.current, editVersion = edits.current;
       setDirty(text !== file.text);
+      markTabDirty(file.file, text !== file.text);
       syncDraft(file.file, text, text !== file.text);
       if (latest.current?.error) update(value => ({ ...value, error: undefined }));
       clearTimeout(typing.current.timer);
@@ -550,10 +599,13 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
     close(); return true;
   };
   const lineTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  actions.current.line = line => {
+  actions.current.line = (line, column = 0) => {
     const file = latest.current?.file?.file;
+    if (file) tabLines.current[file] = line;
     clearTimeout(lineTimer.current);
-    if (file && onLine) lineTimer.current = setTimeout(() => onLine(file, line), 120);
+    if (!file || !onLine) return;
+    const text = editor.current?.text ?? shown.current?.text ?? latest.current?.file?.text ?? '';
+    lineTimer.current = setTimeout(() => onLine(file, line, column, text), 120);
   };
 
   // Saving the same text over the same version of the same task's or paper's
@@ -587,6 +639,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
         }
       }
       clearDraft(scope, file.file);
+      markTabDirty(saved.file, false);
       // The save happened even if another passage was opened meanwhile; the
       // file shown takes the saved version when it is still this file of the
       // same task or paper. After a switch, another task's file of the same
@@ -633,6 +686,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
       typing.current.timer = undefined;
       draftPending.current = false;
       clearDraft(scope, current.file);
+      markTabDirty(current.file, false);
       shown.current = null;
       settle(value => ({ ...value, error: undefined, file }));
     } catch (error) { settle(value => ({ ...value, error: message(error) })); }
@@ -685,6 +739,7 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
       removedFile.current = { file: current.file, scope: ownerScope };
       shown.current = null;
       setDirty(false);
+      markTabDirty(current.file, false);
       setDraft(null);
       settle(value => value.file?.file === current.file ? { ...value, state: 'failed', error: message(error), file: undefined, compile: undefined } : value);
     });
@@ -790,8 +845,10 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
     moved.current = popout;
     editor.current?.focus();
   }, [popout]);
+  const tabs = openTabs.map(file => ({ file, name: file.slice(file.lastIndexOf('/') + 1), dirty: Boolean(tabDirty[file]) }));
   const body = edit && <SourcePanel edit={edit} name={name} dirty={dirty} mount={mount} blocked={blocked} onClose={popout ? () => undefined : close}
-    onSave={() => void save()} onReload={() => void reload()} onJump={jump} onProblems={onProblems ?? (() => undefined)}/>;
+    onSave={() => void save()} onReload={() => void reload()} onJump={jump} onProblems={onProblems ?? (() => undefined)}
+    tabs={tabs} onTab={switchTab} onTabClose={closeTab}/>;
   const dockBack = (focusMain = false) => { actions.current.flushDraft(); setPopout(null); if (focusMain) { onDockBack?.(); window.focus(); } };
   const portal = edit && popout ? createPortal(<div className="popout-source">
     <header className="popout-source-header">
@@ -804,10 +861,16 @@ export function useSourceEdit({ api, projectId, taskId, version, build, head, pd
   </div>, popout.root) : null;
   return {
     open, follow, close, editing: Boolean(edit),
+    /** Finds a clicked page target and shows its file in the source pane without taking focus. */
+    inspect: (target: Target, shownKey?: string) => void open(target, shownKey, false),
+    /** The file and lines the current source pane shows, for the docked code peek. */
+    peek: edit?.file ? { file: edit.file.file, text: edit.file.text, lines: edit.file.focus } : null,
     building: edit?.compile?.state === 'building',
     draft: draft ? { ...draft, building: Boolean(edit?.saving || edit?.compile?.state === 'building') } : null,
     /** Opens a file at lines, with `marks` within them standing out and flashing. */
     reveal: (file: string, lines: Lines, marks: Lines[], round?: number) => void openAt(file, { lines, mark: marking, caret: true, marks, flash: marks }, round),
+    /** Opens or moves to lines without taking keyboard focus from the page. */
+    locate: (file: string, lines: Lines, marks: Lines[]) => void openAt(file, { lines, mark: true, caret: false, marks, flash: marks }),
     /** Opens a file at its start, or keeps the one open where it is; at a
      *  line (0-based), shows that line. A search hit selects just its text. */
     openFile: (file: string, line?: number, hit?: ProjectSearchHit) => {
@@ -846,7 +909,7 @@ function useTouchBar() {
   return matches;
 }
 
-function SourcePanel({ edit, name, dirty, mount, blocked, onClose, onSave, onReload, onJump, onProblems }: {
+function SourcePanel({ edit, name, dirty, mount, blocked, onClose, onSave, onReload, onJump, onProblems, tabs, onTab, onTabClose }: {
   /** The browser refused the editor's own window. */
   blocked: boolean;
   name: string;
@@ -854,12 +917,26 @@ function SourcePanel({ edit, name, dirty, mount, blocked, onClose, onSave, onRel
   mount: (element: HTMLDivElement | null) => void;
   onClose: () => void; onSave: () => void; onReload: () => void;
   onJump: (line: number) => void; onProblems: () => void;
+  tabs: { file: string; name: string; dirty: boolean }[];
+  onTab: (file: string) => void; onTabClose: (file: string) => void;
 }) {
   const file = edit.file, compile = edit.compile, touchBar = useTouchBar();
   return <section className="source-panel" aria-label={t('Edit source')} data-state={edit.state} data-readonly={file?.readOnly || undefined}
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.defaultPrevented && !dirty && !edit.saving) { event.preventDefault(); onClose(); }
     }}>
+    {tabs.length > 0 && <div className="source-tabs" role="tablist" aria-label={t('Open source files')}>
+      {tabs.map(tab => {
+        const active = tab.file === file?.file;
+        return <div key={tab.file} className={'source-tab' + (active ? ' active' : '')} role="presentation">
+          <button type="button" role="tab" aria-selected={active} className="source-tab-button" title={tab.file} onClick={() => onTab(tab.file)}>
+            <span className="source-tab-name">{tab.name}</span>
+            {tab.dirty && <span className="source-tab-dirty" aria-hidden="true"/>}
+          </button>
+          <button type="button" className="source-tab-close" aria-label={t('Close {name}', { name: tab.name })} title={t('Close')} onClick={() => onTabClose(tab.file)}><Icon name="close" size={12}/></button>
+        </div>;
+      })}
+    </div>}
     {file && touchBar && <header className="source-panel-bar">
       <span className="source-panel-file" title={file.file}>{name}</span>
       {!file.readOnly && <button type="button" className="button primary compact source-panel-save" disabled={!dirty || Boolean(edit.saving)} aria-busy={Boolean(edit.saving) || undefined} onClick={onSave}>{edit.saving ? t('Saving…') : t('Save')}</button>}

@@ -868,6 +868,27 @@ try {
   await page.waitForFunction(() => document.querySelector('.review-frame').contentDocument.documentElement.style.getPropertyValue('--papilot-lead') === '0px');
   console.log('PASS: Content toolbars retain view-switch focus and reopen the sidebar in every desktop layout');
 
+  // The task list width is user-resizable by mouse and keyboard, and resets
+  // to its default width on double-click.
+  const sidebar = page.locator('#task-sidebar');
+  const sidebarResizer = page.getByRole('separator', { name: 'Resize task list', exact: true });
+  await expect(sidebarResizer).toBeVisible();
+  const sidebarBefore = (await sidebar.boundingBox()).width;
+  const sidebarEdge = await sidebarResizer.boundingBox();
+  await page.mouse.move(sidebarEdge.x + sidebarEdge.width / 2, sidebarEdge.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(sidebarEdge.x + sidebarEdge.width / 2 + 60, sidebarEdge.y + 200, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await sidebar.boundingBox()).width).toBeGreaterThan(sidebarBefore + 40);
+  const widenedSidebar = (await sidebar.boundingBox()).width;
+  await expect.poll(() => page.evaluate(() => Number(localStorage.getItem('papilot:sidebar-width')))).toBe(Math.round(widenedSidebar));
+  await sidebarResizer.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await sidebar.boundingBox()).width).toBe(Math.round(widenedSidebar - 16));
+  await sidebarResizer.dblclick();
+  await expect.poll(async () => (await sidebar.boundingBox()).width).toBe(240);
+  console.log('PASS: The task list width can be dragged, keyed and reset');
+
   // Browser animation failures have independent promise rejections. Force
   // them without relying on a machine being slow enough to time out naturally.
   const transitionErrors = pageErrors.length;
@@ -961,8 +982,10 @@ try {
   await page.setViewportSize({ width: 1024, height: 900 });
   await manuscriptDivider.focus(); await page.keyboard.press('Home');
   const narrowPdfToolbar = page.getByRole('toolbar', { name: 'PDF controls' });
+  const sourceRail = page.locator('.panel-source-column');
+  const sourceRailWidth = await sourceRail.count() ? Math.round((await sourceRail.boundingBox()).width) : 0;
   for (const paneWidth of [360, 384, 408]) {
-    await expect.poll(() => narrowPdfToolbar.evaluate(el => Math.round(el.clientWidth))).toBe(paneWidth);
+    await expect.poll(() => narrowPdfToolbar.evaluate(el => Math.round(el.clientWidth))).toBe(paneWidth - sourceRailWidth);
     assert.equal(await narrowPdfToolbar.evaluate(el => el.scrollWidth <= el.clientWidth), true);
     const toolbarBox = await narrowPdfToolbar.boundingBox(), notesBox = await narrowPdfToolbar.getByRole('button', { name: /^My notes(?: · .+)?$/ }).boundingBox();
     assert.ok(notesBox.x >= toolbarBox.x && notesBox.x + notesBox.width <= toolbarBox.x + toolbarBox.width);

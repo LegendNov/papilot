@@ -151,13 +151,18 @@ function createFixture() {
   return { task, messages, install };
 }
 
-async function dispatchPaste(textarea, plainText) {
-  return await textarea.evaluate((el, text) => {
+async function dispatchPaste(textarea, plainText, plainShortcut = false) {
+  return await textarea.evaluate((el, { text, plainShortcut, mac }) => {
+    // Keep the keydown and paste together. A real shortcut can consume the
+    // bypass with a native paste from the host clipboard before this fixture.
+    if (plainShortcut) el.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'V', code: 'KeyV', shiftKey: true, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true,
+    }));
     const dt = new DataTransfer();
     dt.setData('text/plain', text);
     const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt });
     return el.dispatchEvent(ev);
-  }, plainText);
+  }, { text: plainText, plainShortcut, mac: MOD === 'Meta' });
 }
 
 const errors = [];
@@ -330,8 +335,7 @@ try {
   await textarea.fill('Refactor this LaTeX proof for clarity:');
 
   // Shift+Mod+V bypasses auto-chipping (event is NOT defaultPrevented, no chip created).
-  await page.keyboard.press(`${MOD}+Shift+KeyV`);
-  const bypassNotPrevented = await dispatchPaste(textarea, LATEX_40_LINES);
+  const bypassNotPrevented = await dispatchPaste(textarea, LATEX_40_LINES, true);
   assert.equal(bypassNotPrevented, true, 'Shift+Mod+V must bypass auto-chipping so plain paste passes through');
   const pastedChip = composer.locator('[data-pasted-chip]');
   await expect(pastedChip).toHaveCount(0);

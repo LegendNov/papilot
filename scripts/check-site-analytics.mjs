@@ -53,8 +53,10 @@ try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.cpSync(path.join(root, entry), target, { recursive: true });
   }
-  fs.symlinkSync(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'), 'dir');
-  fs.symlinkSync(path.join(root, 'engine/node_modules'), path.join(fixture, 'engine/node_modules'), 'dir');
+  // A Windows directory junction works without symlink privileges.
+  const directoryLink = process.platform === 'win32' ? 'junction' : 'dir';
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'), directoryLink);
+  fs.symlinkSync(path.join(root, 'engine/node_modules'), path.join(fixture, 'engine/node_modules'), directoryLink);
   const build = env => execFileSync(process.execPath, ['scripts/build-site.mjs'], { cwd: fixture, env: { ...process.env, ...Object.fromEntries(Object.keys(config).map(key => [key, ''])), ...env }, stdio: 'pipe' });
   build({});
   const privacy = fs.readFileSync(path.join(fixture, '_site/privacy/index.html'), 'utf8');

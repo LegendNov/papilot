@@ -808,6 +808,12 @@ export function createConversation(api: ConversationApi) {
       editingQueued: Boolean(editingQueued),
       awaitingManual,
     });
+    // Expanding the draft shortens the message viewport. Keep the last message
+    // in view before the resulting scroll event can collapse the draft again.
+    useLayoutEffect(() => {
+      const box = scroller.current;
+      if (!composerCollapsed && shouldFollow.current && box && back.current === undefined) box.scrollTop = box.scrollHeight;
+    }, [composerCollapsed]);
     const expandCollapsedComposer = useCallback(() => {
       setManuallyExpanded(true);
       viewOf(input.current).requestAnimationFrame(() => {

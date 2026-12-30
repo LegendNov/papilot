@@ -22,7 +22,14 @@ export function IconPicker<T extends string>({ value, onChange, disabled, icons,
   useEffect(() => {
     if (!open) return;
     const dismiss = () => close();
-    const scroll = (event: Event) => { if (event.target instanceof Node && event.target.contains(trigger.current) && !panel.current?.contains(event.target)) close(); };
+    const origin = trigger.current!.getBoundingClientRect();
+    const scroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !event.target.contains(trigger.current) || panel.current?.contains(event.target)) return;
+      // Focusing the search field can deliver a queued scroll from before
+      // the picker opened. Dismiss only if the trigger actually moved.
+      const rect = trigger.current?.getBoundingClientRect();
+      if (rect?.left !== origin.left || rect.top !== origin.top) close();
+    };
     window.addEventListener('resize', dismiss); document.addEventListener('scroll', scroll, true);
     return () => { window.removeEventListener('resize', dismiss); document.removeEventListener('scroll', scroll, true); };
   }, [open]);

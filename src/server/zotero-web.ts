@@ -60,7 +60,7 @@ export async function checkKey(key: string, get: Get): Promise<Account> {
 
 // Fields a type names differently stand for the title and the number, as
 // Zotero's base fields do.
-function facts(data: Record<string, unknown>): Facts {
+export function apiItemFacts(data: Record<string, unknown>): Facts {
   return itemFacts({
     title: text(data.title) ?? text(data.caseName) ?? text(data.nameOfAct) ?? text(data.subject),
     DOI: text(data.DOI), date: text(data.date), url: text(data.url), extra: text(data.extra),
@@ -85,7 +85,7 @@ function apply(library: WebLibrary, item: ApiItem) {
     return;
   }
   if (data.itemType === 'note' || data.itemType === 'annotation') return;
-  library.items[key] = facts(data);
+  library.items[key] = apiItemFacts(data);
 }
 
 /** Bring a library up to date: the items changed since its last version,
@@ -157,7 +157,11 @@ export function webItems(cache: WebCache | null): ZoteroItem[] {
     for (const [key, file] of Object.entries(library.files)) files.set(file.parent, [...files.get(file.parent) ?? [], { key, name: file.name, md5: file.md5 }]);
     for (const [key, item] of Object.entries(library.items)) {
       const stored = files.get(key);
-      if (stored) items.push({ key: `${library.prefix}/${key}`, ...item, pdfs: [], remote: stored.map(file => ({ url: `${API}/${library.prefix}/items/${file.key}/file`, name: file.name, md5: file.md5 })) });
+      if (stored) {
+        const remote = stored.map(file => ({ url: `${API}/${library.prefix}/items/${file.key}/file`, name: file.name, md5: file.md5 }));
+        items.push({ key: `${library.prefix}/${key}`, ...item, pdfs: [], remote,
+          attachments: stored.map((file, index) => ({ key: file.key, libraryID: 0, itemKey: `${library.prefix}/${key}`, remote: remote[index], name: file.name })) });
+      }
     }
   }
   return items;

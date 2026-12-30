@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Changes, unstageLines } from '../src/server/changes.ts';
+import { Changes, stageLines, stagedLines, unstageLines } from '../src/server/changes.ts';
 import { gitCommit, gitDiscard, gitStage, gitStatus } from '../src/server/manuscript.ts';
 import { uncommittedFiles } from '../src/commit.ts';
 import { opcodes } from '../engine/src/core/diff.ts';
@@ -36,6 +36,9 @@ test('uncommitted comparisons retain both compiler diagnostics and clear repaire
     assert.match(first.revisedErrors!.join('\n'), /Undefined control sequence/);
     assert.match(first.revisedErrors!.join('\n'), /Baseline diagnostic/, 'Shared errors remain on both sides');
     const pdf = new PdfDocument(changes.pdf('p', first.round)!);
+    const original = new PdfDocument(changes.pdf('p', first.round, true)!);
+    try { assert.match(original.page(0).text(), /Original\s+text/); } finally { original.close(); }
+    assert.match(first.pdfBefore!, /version=before$/);
     try { assert.match(pdf.page(0).text(), /Revised\s+text/); } finally { pdf.close(); }
     // The last commit, compiled in full as well, for side by side.
     assert.equal(first.pdfBefore, `/review/p/changes/pdf/${first.round}?version=before`);
@@ -391,6 +394,22 @@ test('Commit all leaves a staged rename to new build output intact', async () =>
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('one change is staged, found staged and unstaged without touching the others', () => {
+  const head = lines('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k');
+  const work = lines('a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l');
+  // The working file replaces b and k and adds l; the first change is lines 1–2, the second 10–12.
+  const first: [number, number] = [1, 2], second: [number, number] = [10, 12];
+  const index = stageLines(head, work, second, opcodes);
+  assert.deepEqual(index, lines('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'K', 'l'));
+  assert.equal(stagedLines(index, work, second, opcodes), true);
+  assert.equal(stagedLines(index, work, first, opcodes), false);
+  assert.deepEqual(unstageLines(head, stageLines(index, work, first, opcodes), [10, 11], opcodes), lines('a', 'B', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'));
+  // A deletion's working range is empty, and still meets its own difference.
+  const removed = lines('a', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k');
+  assert.equal(stagedLines(head, removed, [1, 1], opcodes), false);
+  assert.deepEqual(stageLines(head, removed, [1, 1], opcodes), removed);
+});
+
 test('the Git panel stages whole files and commits only what is staged', async () => {
   const { root, git, commit } = repository();
   try {
@@ -452,7 +471,7 @@ test('the PDF comparison reverts and restores single changes, and their staged p
     const staged = paragraphs({ 2: 'The method is fast and the result is practical.', 20: 'Paragraph 20 of the manuscript.' });
     stageText(root, 'main.tex', staged);
     page = await changes.state('p', root, 'token', page.latest);
-    assert.deepEqual(page.decisions, { [early.id]: 'pending', [neighbor.id]: 'pending', [late.id]: 'pending' }, 'Changes on disk stay pending whatever is staged');
+    assert.deepEqual(page.decisions, { [early.id]: 'pending', [neighbor.id]: 'accepted', [late.id]: 'accepted' }, 'The comparison reflects the actual index without hiding staged changes');
 
     page = await changes.act('p', root, 'token', 'revert', page.latest, [early.id]);
     assert.equal(page.decisions[early.id], 'rejected');
@@ -525,7 +544,7 @@ test('reverting and undoing in a partly staged UTF-8 BOM file preserves the BOM 
     // The Git panel staged the first word right after the BOM.
     stageText(root, 'paper.md', '\uFEFFGreetings world is fast and the result is useful.\n');
     page = await changes.state('p', root, 'token', initialRound);
-    assert.deepEqual(page.decisions, { [first.id]: 'pending', [second.id]: 'pending', [third.id]: 'pending' });
+    assert.deepEqual(page.decisions, { [first.id]: 'accepted', [second.id]: 'pending', [third.id]: 'pending' });
 
     // Revert unstaged edit on disk: BOM and exact unshifted text survive on disk and in index.
     page = await changes.act('p', root, 'token', 'revert', initialRound, [third.id]);
@@ -560,6 +579,45 @@ test('reverting and undoing in a partly staged UTF-8 BOM file preserves the BOM 
   }
 });
 
+test('staging a whole file uses the reviewed Git object and rejects stale binary edits', async () => {
+  const { root, git, commit } = repository();
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'papilot-changes-whole-'));
+  const changes = new Changes(state, 'paper.md');
+  const added = path.join(root, 'new file.tex'), image = path.join(root, 'figure.bin');
+  try {
+    git('config', 'core.autocrlf', 'true');
+    fs.writeFileSync(path.join(root, 'paper.md'), '# Paper\r\n');
+    fs.writeFileSync(image, Buffer.from([0, 1]));
+    git('add', '.'); commit('Initial');
+    fs.writeFileSync(added, 'First\r\nSecond\r\n');
+    fs.writeFileSync(image, Buffer.from([0, 2]));
+    const status = await changes.buildForCli('p', root, true);
+    assert.equal(status.state, 'ready');
+    const round = status.round!;
+    const units = changes.detail('p', round).units;
+    const textUnit = units.find(unit => unit.file === 'new file.tex')!;
+    const binaryUnit = units.find(unit => unit.file === 'figure.bin')!;
+    assert.ok(textUnit.whole_file && binaryUnit.whole_file);
+    let page = await changes.act('p', root, 'token', 'stage', round, [textUnit.id]);
+    assert.equal(page.decisions[textUnit.id], 'accepted');
+    assert.equal(execFileSync('git', ['show', ':new file.tex'], { cwd: root }).toString(), 'First\nSecond\n');
+    assert.equal(fs.readFileSync(added, 'utf8'), 'First\r\nSecond\r\n');
+    page = await changes.act('p', root, 'token', 'unstage', round, [textUnit.id]);
+    assert.equal(page.decisions[textUnit.id], 'pending');
+    assert.equal(git('diff', '--cached', '--name-only'), '');
+
+    fs.writeFileSync(image, Buffer.from([0, 3]));
+    for (const action of ['stage', 'revert'] as const) {
+      await assert.rejects(changes.act('p', root, 'token', action, round, [binaryUnit.id]), /changed since this comparison/);
+    }
+    assert.equal(git('diff', '--cached', '--name-only'), '');
+    assert.deepEqual(fs.readFileSync(image), Buffer.from([0, 3]));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(state, { recursive: true, force: true });
+  }
+});
+
 test('a partly staged CRLF file under core.autocrlf is reverted and restored in its own line endings', async () => {
   // Git stores the file with LF, so the comparison's snapshot has LF while
   // the file on disk keeps CRLF.
@@ -589,7 +647,16 @@ test('a partly staged CRLF file under core.autocrlf is reverted and restored in 
     const staged = '# Title\n\nThe first paragraph is brief.\n\nThe second paragraph is long.\n';
     stageText(root, 'paper.md', staged);
     page = await changes.state('p', root, 'token', page.latest);
+    assert.equal(page.decisions[first.id], 'accepted');
+    const original = fs.readFileSync(file);
+    page = await changes.act('p', root, 'token', 'unstage', page.latest, [first.id]);
     assert.equal(page.decisions[first.id], 'pending');
+    assert.equal(indexBytes(), git('show', 'HEAD:paper.md') + '\n');
+    page = await changes.act('p', root, 'token', 'stage', page.latest, [first.id]);
+    assert.equal(page.decisions[first.id], 'accepted');
+    assert.equal(page.decisions[second.id], 'pending');
+    assert.equal(indexBytes(), staged);
+    assert.deepEqual(fs.readFileSync(file), original);
 
     page = await changes.act('p', root, 'token', 'revert', page.latest, [second.id]);
     assert.equal(fs.readFileSync(file, 'utf8'), crlf('# Title\n\nThe first paragraph is brief.\n\nThe second paragraph is long.\n'), 'the revert keeps CRLF on disk');
@@ -635,6 +702,144 @@ test('without line-ending rules, reverting a file saved with CRLF restores the c
     fs.writeFileSync(file, saved);
     await assert.rejects(changes.act('p', root, 'token', 'revert', page.latest, edited.map((u: any) => u.id)), /changed/);
     assert.equal(fs.readFileSync(file, 'utf8'), saved);
+  } finally {
+    for (let tries = 0; changes.busyForUpdate && tries < 240; tries++) await new Promise(resolve => setTimeout(resolve, 50));
+    fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('the PDF comparison stages, reverts and restores single changes', { skip: !hasTeX && 'needs latexmk' }, async () => {
+  const { root, git, commit } = repository();
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'papilot-changes-state-'));
+  const changes = new Changes(state);
+  const paragraphs = (edits: Record<number, string>) => `\\documentclass{article}\n\\begin{document}\n${Array.from({ length: 24 }, (_, i) => `${edits[i] ?? (i === 2 ? 'The method is fast and the result is useful.' : `Paragraph ${i} of the paper.`)}\n\n`).join('')}\\end{document}\n`;
+  try {
+    fs.writeFileSync(path.join(root, 'main.tex'), paragraphs({}));
+    git('add', '.'); commit('Initial');
+    fs.writeFileSync(path.join(root, 'main.tex'), paragraphs({ 2: 'The method is efficient and the result is practical.', 20: 'Paragraph 20 of the manuscript.' }));
+    fs.writeFileSync(path.join(root, 'main.aux'), 'build output');
+    let page: any;
+    for (let tries = 0; tries < 240; tries++) {
+      page = await changes.state('p', root, 'token');
+      if (page.state !== 'building') break;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    assert.equal(page.state, 'reviewing', JSON.stringify(page.job));
+    const [early, neighbor, late] = changes.detail('p', page.latest).units;
+    assert.deepEqual(changes.detail('p', page.latest).units.map((unit: any) => unit.file), ['main.tex', 'main.tex', 'main.tex'], 'Untracked build output is left out');
+
+    page = await changes.act('p', root, 'token', 'stage', page.latest, [neighbor.id]);
+    assert.match(git('show', ':main.tex'), /The method is fast and the result is practical/);
+    assert.equal(page.decisions[early.id], 'pending', 'Staging one word leaves its same-line neighbour pending');
+    page = await changes.act('p', root, 'token', 'stage', page.latest, [late.id]);
+    assert.deepEqual(page.decisions, { [early.id]: 'pending', [neighbor.id]: 'accepted', [late.id]: 'accepted' });
+    assert.match(git('diff', '--cached'), /\+Paragraph 20 of the manuscript\./);
+    assert.doesNotMatch(git('diff', '--cached'), /efficient/);
+
+    page = await changes.act('p', root, 'token', 'revert', page.latest, [early.id]);
+    assert.equal(page.decisions[early.id], 'rejected');
+    assert.doesNotMatch(fs.readFileSync(path.join(root, 'main.tex'), 'utf8'), /efficient/);
+    assert.match(fs.readFileSync(path.join(root, 'main.tex'), 'utf8'), /Paragraph 20 of the manuscript\./);
+
+    page = await changes.undo('p', root, 'token', page.undo.id);
+    assert.deepEqual(page.restored, [early.id]);
+    assert.match(fs.readFileSync(path.join(root, 'main.tex'), 'utf8'), /efficient/);
+    assert.equal(page.decisions[late.id], 'accepted', 'Undoing a revert keeps what is staged');
+
+    page = await changes.act('p', root, 'token', 'unstage', page.latest, [neighbor.id]);
+    assert.doesNotMatch(git('show', ':main.tex'), /practical/);
+    assert.equal(page.decisions[late.id], 'accepted');
+    page = await changes.act('p', root, 'token', 'unstage', page.latest, [late.id]);
+    assert.equal(git('diff', '--cached'), '');
+
+    // Turning on indirect changes compares the same trees again, with them.
+    const before = page.latest;
+    changes.indirectChanges = () => true;
+    for (let tries = 0; tries < 240; tries++) {
+      page = await changes.state('p', root, 'token');
+      if (page.latest !== before && page.state !== 'building') break;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    assert.notEqual(page.latest, before, 'A new comparison follows the setting');
+  } finally {
+    // Revert/undo can schedule another comparison. Let its build release the
+    // repository lock before deleting the fixture, or it retries a missing path.
+    for (let tries = 0; changes.busyForUpdate && tries < 240; tries++) await new Promise(resolve => setTimeout(resolve, 500));
+    assert.equal(changes.busyForUpdate, false, 'Background comparisons must finish before removing the paper');
+    fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(state, { recursive: true, force: true });
+  }
+});
+
+test('staging, unstaging, reverting and undoing a UTF-8 BOM file preserves the BOM and unshifted text', async () => {
+  const { root, git, commit } = repository();
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'papilot-changes-bom-state-'));
+  const changes = new Changes(state, 'paper.md');
+  const file = path.join(root, 'paper.md');
+  const head = '\uFEFFHello world is fast and the result is useful.\n';
+  const work = '\uFEFFGreetings world is efficient and the result is practical.\n';
+  const indexBytes = () => execFileSync('git', ['show', ':paper.md'], { cwd: root });
+  try {
+    fs.writeFileSync(file, head);
+    git('add', '.'); commit('Initial BOM');
+    fs.writeFileSync(file, work);
+
+    let page: any;
+    for (let tries = 0; tries < 240; tries++) {
+      page = await changes.state('p', root, 'token');
+      assert.notEqual(page.state, 'build_failed', JSON.stringify(page.job));
+      if (page.state !== 'building') break;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.equal(page.state, 'reviewing', JSON.stringify(page.job));
+    const initialRound = page.latest;
+    const units = changes.detail('p', initialRound).units;
+    assert.deepEqual(units.map((u: any) => [u.old_text, u.new_text]), [
+      ['Hello', 'Greetings'],
+      ['fast', 'efficient'],
+      ['useful', 'practical'],
+    ]);
+    const [first, second, third] = units;
+
+    // Stage mid-line edit, then first word right after BOM: Git index keeps BOM and exact text.
+    page = await changes.act('p', root, 'token', 'stage', initialRound, [second.id]);
+    assert.deepEqual(indexBytes(), Buffer.from('\uFEFFHello world is efficient and the result is useful.\n'));
+    assert.deepEqual(page.decisions, { [first.id]: 'pending', [second.id]: 'accepted', [third.id]: 'pending' });
+
+    page = await changes.act('p', root, 'token', 'stage', initialRound, [first.id]);
+    assert.deepEqual(indexBytes(), Buffer.from('\uFEFFGreetings world is efficient and the result is useful.\n'));
+    assert.deepEqual(page.decisions, { [first.id]: 'accepted', [second.id]: 'accepted', [third.id]: 'pending' });
+
+    // Unstage mid-line edit: BOM stays intact in Git index.
+    page = await changes.act('p', root, 'token', 'unstage', initialRound, [second.id]);
+    assert.deepEqual(indexBytes(), Buffer.from('\uFEFFGreetings world is fast and the result is useful.\n'));
+    assert.deepEqual(page.decisions, { [first.id]: 'accepted', [second.id]: 'pending', [third.id]: 'pending' });
+
+    // Revert unstaged edit on disk: BOM and exact unshifted text survive on disk and in index.
+    page = await changes.act('p', root, 'token', 'revert', initialRound, [third.id]);
+    assert.deepEqual(fs.readFileSync(file), Buffer.from('\uFEFFGreetings world is efficient and the result is useful.\n'));
+    assert.deepEqual(indexBytes(), Buffer.from('\uFEFFGreetings world is fast and the result is useful.\n'));
+    assert.equal(page.decisions[third.id], 'rejected');
+
+    // Revert staged first-word edit: both disk and Git index revert cleanly with BOM preserved.
+    page = await changes.act('p', root, 'token', 'revert', initialRound, [first.id]);
+    assert.deepEqual(fs.readFileSync(file), Buffer.from('\uFEFFHello world is efficient and the result is useful.\n'));
+    assert.deepEqual(indexBytes(), Buffer.from(head));
+
+    // Undo restores disk and staged index with BOM intact.
+    page = await changes.undo('p', root, 'token', page.undo.id);
+    assert.deepEqual(fs.readFileSync(file), Buffer.from('\uFEFFGreetings world is efficient and the result is useful.\n'));
+    assert.deepEqual(indexBytes(), Buffer.from('\uFEFFGreetings world is fast and the result is useful.\n'));
+
+    // Unstage remaining staged edit from the updated comparison: index matches HEAD byte-for-byte including BOM.
+    for (let tries = 0; tries < 240; tries++) {
+      page = await changes.state('p', root, 'token');
+      if (page.state !== 'building' && !changes.busyForUpdate) break;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const restoredFirst = changes.detail('p', page.latest).units.find((u: any) => u.old_text === 'Hello');
+    assert.ok(restoredFirst);
+    await changes.act('p', root, 'token', 'unstage', page.latest, [restoredFirst.id]);
+    assert.deepEqual(indexBytes(), Buffer.from(head));
   } finally {
     for (let tries = 0; changes.busyForUpdate && tries < 240; tries++) await new Promise(resolve => setTimeout(resolve, 50));
     fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(state, { recursive: true, force: true });

@@ -356,6 +356,24 @@ export async function createRepositoryFolder(root: string, target: unknown): Pro
   return rel;
 }
 
+/** Creates an empty file inside the repository, including missing parents. */
+export async function createRepositoryFile(root: string, target: unknown): Promise<string> {
+  const { abs, rel } = safeProjectPath(root, target);
+  const existing = await fs.promises.lstat(abs).catch(() => undefined);
+  if (existing) {
+    throw new Error(existing.isDirectory() ? 'A folder with that name already exists.' : 'A file with that name already exists.');
+  }
+  await fs.promises.mkdir(path.dirname(abs), { recursive: true });
+  try {
+    const handle = await fs.promises.open(abs, 'wx', 0o644);
+    await handle.close();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('A file with that name already exists.');
+    throw error;
+  }
+  return rel;
+}
+
 /** Renames or moves a file or folder inside the repository. */
 export async function renameRepositoryEntry(root: string, from: unknown, to: unknown): Promise<{ from: string; to: string }> {
   const source = safeProjectPath(root, from, { leafEntry: true }), target = safeProjectPath(root, to, { leafEntry: true });
@@ -426,6 +444,45 @@ export function readRepositoryRawFile(root: string, file: unknown): { abs: strin
   const mime = image || (pdf ? 'application/pdf' : ext === '.svg' ? 'image/svg+xml' : 'application/octet-stream');
   const inline = Boolean(image || pdf);
   return { abs: resolved, rel, name: path.posix.basename(rel), mime, inline };
+}
+
+const FIGURE_FILE = /\.(?:png|jpe?g|gif|bmp|tiff?|webp|svg|pdf)$/i;
+/** Resolves a LaTeX \includegraphics path inside the paper: relative to the
+ *  document folder or repository root, through \graphicspath, and with the
+ *  usual extension omitted by the author. */
+export function resolveRepositoryFigure(root: string, document: string | undefined, rawPath: unknown) {
+  if (typeof rawPath !== 'string') return null;
+  let requested = rawPath.trim().replace(/\\/g, '/').replace(/^["']|["']$/g, '');
+  try { requested = decodeURIComponent(requested); } catch { /* keep the raw spelling */ }
+  requested = requested.replace(/^\.\//, '');
+  if (!requested || requested.includes('\0') || requested.startsWith('/') || /^[a-z]:/i.test(requested)) return null;
+  const doc = typeof document === 'string' ? document.replace(/\\/g, '/') : '';
+  const docDir = doc.includes('/') ? doc.slice(0, doc.lastIndexOf('/') + 1) : '';
+  let graphicsPaths: string[] = [];
+  if (doc && !doc.split('/').includes('..')) {
+    try {
+      const text = fs.readFileSync(path.resolve(root, doc), 'utf8').slice(0, 2_000_000);
+      const group = /\\graphicspath\s*\{((?:\{[^}]*\})+)\}/.exec(text);
+      if (group) graphicsPaths = [...group[1].matchAll(/\{([^}]*)\}/g)].map(match => match[1].trim().replace(/\\/g, '/')).filter(Boolean).map(prefix => prefix.endsWith('/') ? prefix : prefix + '/');
+    } catch { /* the document may not be readable; try the usual roots */ }
+  }
+  const bases = new Set<string>();
+  for (const prefix of ['', ...graphicsPaths]) {
+    bases.add((docDir + prefix).replace(/\/+/g, '/'));
+    bases.add(prefix);
+  }
+  const extensions = FIGURE_FILE.test(requested) ? [''] : ['', '.png', '.jpg', '.jpeg', '.pdf', '.svg'];
+  const seen = new Set<string>();
+  for (const base of bases) for (const extension of extensions) {
+    const candidate = `${base}${requested}${extension}`.replace(/\/+/g, '/');
+    if (seen.has(candidate) || candidate.split('/').includes('..')) continue;
+    seen.add(candidate);
+    try {
+      const file = readRepositoryRawFile(root, candidate);
+      if (file.mime.startsWith('image/') || file.mime === 'application/pdf') return file;
+    } catch { /* try the next location or extension */ }
+  }
+  return null;
 }
 
 /** Opens the repository folder (or selects a file inside it) in the local file manager. */

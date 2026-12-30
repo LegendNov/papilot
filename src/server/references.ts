@@ -127,7 +127,7 @@ export async function confirmEntry(root: string, id: string, on: boolean) {
 // long list of papers never holds up an AI review.
 let sharedLibrary: { library: Library; snapshots: ReviewSnapshots } | undefined;
 export function library(dir = path.join(DATA, 'library')) {
-  if (!sharedLibrary) { const snapshots = new ReviewSnapshots(); sharedLibrary = { library: new Library(dir, { snapshots }), snapshots }; }
+  if (!sharedLibrary) { const snapshots = new ReviewSnapshots(); sharedLibrary = { library: new Library(dir, { snapshots, localApi: fetch }), snapshots }; }
   return sharedLibrary.library;
 }
 export async function stopLibrary() {
@@ -196,7 +196,8 @@ export async function libraryReport(root: string, options: LibraryOptions, store
   const waitForCheck = startOnline && check.idle
     ? () => (checkedPromise ??= check.idle!().then(() => check.lookup(inputs, false, false).checks))
     : undefined;
-  const found = store.status(entries, { ...options, start, scope: path.resolve(root), waitForCheck });
+  if (options.zotero && !options.poll && entries.length) await store.refreshLocalZotero();
+  const found = store.status(entries, { ...options, zotero: options.zotero && store.useZotero(), start, scope: path.resolve(root), waitForCheck });
   const pdfOf = (key: string) => { const entry = result.entries.find(item => item.key === key); return (entry && found.entries[entry.id]?.pdf?.hash) ?? null; };
   return { ...result, ...looked, confirmed: (await confirmations(root)).of(inputs), library: found, citations: citingReport(sentences, (await citationChecks(root)).all(), pdfOf),
     suggestions: await currentSuggestions(root, uncited, pdfOf), uncited: uncited.length };

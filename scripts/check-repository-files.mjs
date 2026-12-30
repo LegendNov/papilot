@@ -138,6 +138,20 @@ try {
   await panel.getByRole('button', { name: 'Create folder', exact: true }).click();
   await expect(files.getByRole('button', { name: 'assets', exact: true })).toBeVisible();
 
+  // Create a new file; it opens straight away in the source editor.
+  await panel.getByRole('button', { name: 'New file', exact: true }).click();
+  await panel.getByPlaceholder('e.g. sections/new.tex').fill('new-chapter.tex');
+  await panel.getByRole('button', { name: 'Create file', exact: true }).click();
+  await expect(files).toBeHidden();
+  assert.equal(fs.existsSync(path.join(root, 'new-chapter.tex')), true);
+  assert.equal(fs.readFileSync(path.join(root, 'new-chapter.tex'), 'utf8'), '');
+  await expect(page.getByRole('tablist', { name: 'Side panels' }).getByRole('tab', { name: /new-chapter\.tex/ })).toHaveAttribute('aria-selected', 'true');
+  await menu.click();
+  await expect(files.getByRole('button', { name: 'new-chapter.tex', exact: true })).toBeVisible();
+  const newFileRow = files.locator('.repo-row.file', { has: page.getByRole('button', { name: 'new-chapter.tex', exact: true }) });
+  await newFileRow.hover();
+  await expect(newFileRow.getByRole('button', { name: 'Show new-chapter.tex in folder', exact: true })).toBeVisible();
+
   const uploadChooser = page.waitForEvent('filechooser');
   await panel.getByRole('button', { name: 'Upload files', exact: true }).click();
   await (await uploadChooser).setFiles({
@@ -212,6 +226,7 @@ try {
   await expect(word('Print')).toHaveCount(0);
   await expect(files).toBeHidden();
   await expect(menu).toHaveAttribute('aria-label', 'Files · main.tex');
+  await expect(files).toBeHidden();
   await menu.click();
 
   // The letter compiles instead of the thesis, from its row.
@@ -430,6 +445,125 @@ try {
   await expect(page.locator('.source-panel .cm-content')).toContainText('Notes.');
   await shot('open-from-task');
   await tabs.locator('[data-tab="source"] .panel-tab-close').click();
+
+  // The project file tree in the lower sidebar, source tabs, the toolbar
+  // switch, double-click source jumps and source-to-PDF cursor following.
+  await page.locator('.manuscript-link').click();
+  await expect(word('reviewers')).toBeVisible({ timeout: 60000 });
+  const treeToggle = page.locator('.sidebar').getByRole('button', { name: 'Project files', exact: true });
+  await expect(treeToggle).toHaveAttribute('aria-expanded', 'false');
+  await treeToggle.click();
+  const tree = page.getByRole('tree', { name: 'Project files', exact: true });
+  await expect(tree).toBeVisible();
+  // The three sidebar sections are resizable with their split handles.
+  const navSection = page.locator('.sidebar-actions');
+  const taskSection = page.locator('.sidebar-tasks');
+  const navBefore = await navSection.boundingBox();
+  const taskBefore = await taskSection.boundingBox();
+  const navResizer = page.locator('.sidebar-section-resizer').first();
+  const navHandle = await navResizer.boundingBox();
+  await page.mouse.move(navHandle.x + navHandle.width / 2, navHandle.y + navHandle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(navHandle.x + navHandle.width / 2, navHandle.y + navHandle.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await navSection.boundingBox()).height).toBeGreaterThan(navBefore.height + 8);
+  assert.ok((await taskSection.boundingBox()).height < taskBefore.height - 8);
+  await navResizer.dblclick();
+  await expect.poll(async () => Math.abs((await navSection.boundingBox()).height - navBefore.height)).toBeLessThan(2);
+  const folder = async (name, open) => {
+    const button = tree.getByRole('button', { name, exact: true });
+    if ((await button.getAttribute('aria-expanded')) !== String(open)) await button.click();
+  };
+  await expect(tree.locator('.project-file-row.is-main .project-file-name')).toHaveText('response.tex');
+  await expect(tree.locator('.project-file-row.is-main')).toContainText('Main');
+  await folder('thesis', true);
+  await expect(tree.getByRole('button', { name: 'main.tex', exact: true })).toBeVisible();
+  await folder('thesis', false);
+  await expect(tree.getByRole('button', { name: 'main.tex', exact: true })).toHaveCount(0);
+
+  // Create, rename and delete files/folders directly from the project files box.
+  const projectFiles = page.locator('.sidebar .project-files');
+  await projectFiles.getByRole('button', { name: 'New folder', exact: true }).click();
+  await projectFiles.locator('.project-files-form input').fill('zz-check');
+  await projectFiles.getByRole('button', { name: 'Create folder', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'zz-check', exact: true })).toBeVisible();
+  await projectFiles.getByRole('button', { name: 'New file', exact: true }).click();
+  await projectFiles.locator('.project-files-form input').fill('zz-check/zz.pdf');
+  await projectFiles.getByRole('button', { name: 'Create file', exact: true }).click();
+  const createdRow = tree.locator('.project-file-row', { hasText: 'zz.pdf' }).first();
+  await expect(createdRow).toBeVisible();
+  await createdRow.hover();
+  await createdRow.getByRole('button', { name: 'Rename zz-check/zz.pdf', exact: true }).click();
+  await createdRow.locator('input').fill('zz-check/zz-renamed.pdf');
+  await createdRow.getByRole('button', { name: 'Save name', exact: true }).click();
+  await expect(tree.locator('.project-file-row.file', { hasText: 'zz-renamed.pdf' })).toBeVisible();
+  const createdFolder = tree.locator('.project-file-row.folder', { hasText: 'zz-check' }).first();
+  await createdFolder.hover();
+  await createdFolder.getByRole('button', { name: 'Delete zz-check', exact: true }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'zz-check', exact: true })).toHaveCount(0);
+  // Dropping files onto the project files box uploads them to the paper.
+  await projectFiles.evaluate(section => {
+    const data = new DataTransfer();
+    data.items.add(new File(['dropped content'], 'zz-drop.txt', { type: 'text/plain' }));
+    section.dispatchEvent(new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true }));
+    section.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  });
+  const droppedRow = tree.locator('.project-file-row.file', { hasText: 'zz-drop.txt' }).first();
+  await expect(droppedRow).toBeVisible();
+  await droppedRow.hover();
+  await droppedRow.getByRole('button', { name: 'Delete zz-drop.txt', exact: true }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(tree.locator('.project-file-row.file', { hasText: 'zz-drop.txt' })).toHaveCount(0);
+
+  await tree.getByRole('button', { name: 'notes.tex', exact: true }).click();
+  const sourceTabs = page.getByRole('tablist', { name: 'Open source files', exact: true });
+  await expect(sourceTabs.getByRole('tab', { name: 'notes.tex', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.source-panel .cm-content')).toContainText('Notes.');
+  await tree.locator('.project-file-row.is-main .project-file-entry').click();
+  await expect(sourceTabs.getByRole('tab', { name: 'notes.tex', exact: true })).toBeVisible();
+  await expect(sourceTabs.getByRole('tab', { name: 'response.tex', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await sourceTabs.getByRole('tab', { name: 'notes.tex', exact: true }).click();
+  await expect(sourceTabs.getByRole('tab', { name: 'notes.tex', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.source-panel .cm-content')).toContainText('Notes.');
+  await sourceTabs.getByRole('button', { name: 'Close response.tex', exact: true }).click();
+  await sourceTabs.getByRole('tab', { name: 'notes.tex', exact: true }).click();
+  await shot('project-tree-tabs');
+
+  const sourceToggle = page.locator('.source-panel-toggle');
+  await expect(sourceToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.panel-source-column')).toHaveCount(0);
+  await sourceToggle.click();
+  await expect(page.locator('.tex-source-pane')).toContainText('Notes.');
+  await expect(sourceToggle).toHaveAttribute('aria-pressed', 'true');
+  await sourceToggle.click();
+  await expect(page.locator('.tex-source-pane')).toHaveCount(0);
+  await expect(sourceToggle).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('button', { name: 'Edit source', exact: true }).click();
+  await word('reviewers').dblclick();
+  await expect(page.locator('.source-panel .cm-content')).toContainText('We thank the reviewers.');
+  await expect(page.locator('.source-panel .cm-source-focus, .source-panel .cm-source-word').first()).toBeVisible();
+  // The source search panel reports the current match position and total.
+  await page.locator('.source-panel .cm-content').click();
+  await page.keyboard.press('Control+f');
+  const sourceSearch = page.locator('.source-panel .cm-search input[name=search]');
+  const matchCount = page.locator('.source-panel .cm-search-count');
+  await sourceSearch.fill('reviewers');
+  await expect(matchCount).toHaveText(/^[1-9]\d* \/ [1-9]\d*$/);
+  await sourceSearch.fill('not-a-real-match-xyz');
+  await expect(matchCount).toHaveText('0 / 0');
+  await page.locator('.source-panel .cm-search button[name=close]').click();
+  await page.locator('.source-panel .cm-line', { hasText: 'reviewers' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.pdf-view .problem-flash')).toBeVisible({ timeout: 10000 });
+
+  await expect(page.locator('.tex-source-pane')).toHaveCount(0);
+  await folder('thesis', true);
+  await tree.locator('.project-file-row', { hasText: 'main.tex' }).getByRole('button', { name: 'Set main.tex as main document', exact: true }).click();
+  await expect(word('Pelicans')).toBeVisible({ timeout: 60000 });
+  await expect(tree.locator('.project-file-row.is-main .project-file-name')).toHaveText('main.tex');
+  await expect(treeToggle).toHaveAttribute('aria-expanded', 'true');
 
   // Inspect dark-mode desktop and mobile layouts of the repository files menu.
   await page.emulateMedia({ colorScheme: 'dark' });

@@ -2,7 +2,7 @@ import { PaperTools, searchPaper, type LibraryAccess } from './paper-tools.ts';
 import type { ExtractedAnnotation } from './annotated-pdf.ts';
 import { agentToolError } from './agent-tool-bridge.ts';
 import { desktopBrowserConfig, isDesktopBrowserAvailable, readDesktopBrowserDownload } from './writer/browser-client.ts';
-import { buildActivityReport } from './activity.ts';
+import { buildActivityReport, type ActivityEventRow } from './activity.ts';
 import { canonicalGroup, isNoteGroup, regroupAnnotation, sameAnnotationGroup } from '../note-groups.ts';
 import { isCommitMessageLanguage, type CommitMessageLanguage } from '../commit.ts';
 import { AGENT_NAMES, isManualAgent, noteAlternativeRange, NOTE_ALTERNATIVE_RANGES, validLanes, validRacers, validRoute, validRoutes, taskFinished, type CollaborationRoute, type InFlightMark } from '../shared.ts';
@@ -39,7 +39,8 @@ import { type Manuscripts, gitAbortMerge, gitCommit, gitDiff, gitDiscard, gitFin
 import { PaperWatch } from './paper-watch.ts';
 import { gitHistory, gitVersion, gitVersionDiff, gitRestoreVersion, versionHash } from './git-history.ts';
 import { ServerInputHistory } from './input-history.ts';
-import { locateSource, placeCompiledSource, placeSource, readFile, saveSource } from './manuscript-source.ts';
+import { draftSources, locateSource, placeCompiledSource, placeSource, readFile, saveSource } from './manuscript-source.ts';
+import { cacheState, clearProjectCache, clearRecoveryDraft, clearRecoveryDrafts, clearSystemCache, readRecoveryDraft, saveCacheSettings, saveRecoveryDraft } from './cache-settings.ts';
 import { sourceCompletions } from './manuscript-completions.ts';
 import { compileTypstPreview } from './typst-preview.ts';
 import { captureAnchor, resolveAnchors, isSourceAnchor } from './manuscript-anchors.ts';
@@ -48,6 +49,7 @@ import { findSkill, listedSkill, loadSkills } from './skills.ts';
 import { documentFormat } from './paper-format.ts';
 import { registerSkillRoutes } from './skill-routes.ts';
 import { SkillLibrary } from './skill-library.ts';
+import { registerKnowledge } from './knowledge/routes.ts';
 import { registerMemoryRoutes } from './memory-routes.ts';
 import { registerThemeRoutes } from './themes.ts';
 import { type Listener, equals, getTunnelSession, guard } from './access.ts';
@@ -63,7 +65,7 @@ import { attachmentIds } from './attachments.ts';
 import { parseBrowserResources } from './browser-resources.ts';
 import { PaperImports, openFolder } from './imports.ts';
 import { DocumentSync, MARKDOWN_FILE, documentAssetPath } from './documents.ts';
-import { checkDocument, chooseDocument, createRepositoryFolder, deleteRepositoryEntry, noteDocumentFilter, readRepositoryRawFile, renameRepositoryEntry, repositoryFiles, repositoryFolders, revealRepositoryPath, searchRepositoryFiles, uploadRepositoryFiles } from './repository-files.ts';
+import { checkDocument, chooseDocument, createRepositoryFile, createRepositoryFolder, deleteRepositoryEntry, noteDocumentFilter, readRepositoryRawFile, renameRepositoryEntry, repositoryFiles, repositoryFolders, resolveRepositoryFigure, revealRepositoryPath, searchRepositoryFiles, uploadRepositoryFiles } from './repository-files.ts';
 import { PaperCreations } from './create-paper.ts';
 import { Universe } from './universe.ts';
 import { DATA, pageViewDir } from './paths.ts';
@@ -241,6 +243,7 @@ export interface AppOptions {
   gitInstaller?: Pick<ManagedGitInstaller, 'supported' | 'installing' | 'install'> & Partial<Pick<ManagedGitInstaller, 'status' | 'progress' | 'inspect' | 'switchSource' | 'remove' | 'cancel'>>;
   overleaf?: OverleafService;
   library?: Library;
+  obsidianCommand?: import('./knowledge/obsidian.ts').ObsidianCommand;
   referenceChecker?: ReferenceCheckerLike;
   singlePaper?: boolean;
   hostChrome?: HostChromeConfig | null;
@@ -327,7 +330,12 @@ export async function buildApp(options: AppOptions) {
     citations: async projectId => (await citations(store.project(projectId).path, papers())).sentences,
     record: (projectId, record, taskId) => recordFinding(store.project(projectId).path, record, papers(), taskId),
   };
-  const paperTools = new PaperTools(store, manuscripts, id => workspace.annotationSending(id), paperLibraryAccess, { memory: () => workspace.memory, changed: projectId => refreshManuscript(projectId) });
+  const paperTools = new PaperTools(store, manuscripts, id => workspace.annotationSending(id), paperLibraryAccess, { memory: () => workspace.memory, changed: projectId => refreshManuscript(projectId) }, {
+    search: (task, args) => {
+      if (!workspace.knowledgeSearch) throw agentToolError('Writing libraries are unavailable.');
+      return workspace.knowledgeSearch(task, args);
+    },
+  });
   workspace.paperTools = paperTools.call;
   // Default 4 MiB cap protects buffered JSON routes from unbounded RAM growth;
   // larger JSON endpoints set explicit per-route limits and file uploads stream.
@@ -413,6 +421,7 @@ export async function buildApp(options: AppOptions) {
   const skillLibrary = new SkillLibrary();
   registerSkillRoutes(app, store, skillLibrary);
   registerMemoryRoutes(app, store, () => workspace.memory, refreshManuscript);
+  const moveKnowledge = registerKnowledge(app, options, papers, request => !isRemoteProxiedRequest(request) && isLocalRequest(request.headers, listener.port));
   registerAiReviewRoutes(app, store, manuscripts);
   registerThemeRoutes(app);
   const project = (param = 'id') => ({ config: { resource: { project: param } } }), task = { config: { resource: { task: 'id' } } };
@@ -1778,7 +1787,11 @@ export async function buildApp(options: AppOptions) {
   const libraryOptions = (query: LibraryQuery) => ({ online: query.online === '1', zotero: papers().useZotero(), start: false, retry: query.retry === '1', poll: query.poll === '1', checker: options.referenceChecker });
   // The Zotero libraries PDFs come from, for every paper: the one on this
   // host and the author's account, whose API key never leaves the server.
-  app.get<{ Querystring: { sync?: string } }>('/api/library/zotero', request => papers().zoteroStatus(request.query.sync === '1'));
+  app.get<{ Querystring: { sync?: string } }>('/api/library/zotero', async request => {
+    const sync = request.query.sync === '1';
+    await papers().refreshLocalZotero(sync);
+    return papers().zoteroStatus(sync);
+  });
   app.post('/api/library/zotero/account', async request => {
     const key = (request.body as { key?: unknown } | null)?.key;
     if (typeof key !== 'string') throw Object.assign(new Error('Zotero does not accept this key. Check it and try again.'), { statusCode: 400 });
@@ -1786,16 +1799,18 @@ export async function buildApp(options: AppOptions) {
     return papers().zoteroStatus();
   });
   app.post('/api/library/zotero/account/remove', () => { papers().disconnectZotero(); return papers().zoteroStatus(); });
-  app.post('/api/library/zotero/location', request => {
+  app.post('/api/library/zotero/location', async request => {
     const dataDir = (request.body as { dataDir?: unknown } | null)?.dataDir;
     if (dataDir !== null && (typeof dataDir !== 'string' || !dataDir.trim())) throw Object.assign(new Error('Choose Zotero\'s data directory, the folder with zotero.sqlite and storage.'), { statusCode: 400 });
     papers().setZoteroDir(dataDir);
+    await papers().refreshLocalZotero();
     return papers().zoteroStatus();
   });
-  app.post('/api/library/zotero/use', request => {
+  app.post('/api/library/zotero/use', async request => {
     const use = (request.body as { use?: unknown } | null)?.use;
     if (typeof use !== 'boolean') throw Object.assign(new Error('Choose whether to use PDFs from Zotero.'), { statusCode: 400 });
     papers().setUseZotero(use);
+    if (use) await papers().refreshLocalZotero();
     return papers().zoteroStatus();
   });
   // OpenAlex API key and daily budget, kept on the server for higher lookup
@@ -2141,10 +2156,19 @@ export async function buildApp(options: AppOptions) {
       return { path: folder, ...(await listProjectFiles(current.id)) };
     }));
   });
+  app.post<{ Params: { id: string } }>('/api/projects/:id/files/file', project(), request => {
+    const current = store.project(request.params.id);
+    return serialGit(current.id, () => workspace.exclusiveCommit(current.id, async () => {
+      const file = await createRepositoryFile(current.path, (request.body as { path?: unknown } | null)?.path);
+      refreshManuscript(current.id);
+      return { path: file, ...(await listProjectFiles(current.id)) };
+    }));
+  });
   app.post<{ Params: { id: string } }>('/api/projects/:id/files/rename', project(), request => {
     const current = store.project(request.params.id), b = (request.body || {}) as { from?: unknown; to?: unknown };
     return serialGit(current.id, () => workspace.exclusiveCommit(current.id, async () => {
       const renamed = await renameRepositoryEntry(current.path, b.from, b.to);
+      moveKnowledge(current.id,renamed.from,renamed.to);
       refreshManuscript(current.id);
       return { ...renamed, ...(await listProjectFiles(current.id)) };
     }));
@@ -2153,6 +2177,7 @@ export async function buildApp(options: AppOptions) {
     const current = store.project(request.params.id), b = (request.body || {}) as { path?: unknown };
     return serialGit(current.id, () => workspace.exclusiveCommit(current.id, async () => {
       const removed = await deleteRepositoryEntry(current.path, b.path);
+      moveKnowledge(current.id,removed);
       refreshManuscript(current.id);
       return { path: removed, ...(await listProjectFiles(current.id)) };
     }));
@@ -2229,8 +2254,33 @@ export async function buildApp(options: AppOptions) {
     const found = await locateSource(manuscripts, project.id, project.path, string(b.key, 'Preview key', 64), Number(b.page), b.rect, rects, typeof b.quote === 'string' ? b.quote.slice(0, 20000) : '');
     return { ...found, source: found.source ? authored(project.id, found.source) : null };
   });
+  app.get('/api/cache-settings', () => cacheState(store));
+  app.post('/api/cache-settings', request => saveCacheSettings(store, request.body));
+  app.post('/api/cache-settings/clear', () => clearRecoveryDrafts(store));
+  app.post('/api/cache-settings/system/clear', () => clearSystemCache());
+  app.post<{ Params: { id: string } }>('/api/projects/:id/cache/clear', project(), async request => {
+    const current = store.project(request.params.id);
+    if (manuscripts.busyForProject(current.id)) {
+      throw Object.assign(new Error('Wait for the current compilation to finish before clearing the project cache.'), { statusCode: 409 });
+    }
+    const cacheRoot = await manuscripts.cacheRoot(current.path);
+    return clearProjectCache(cacheRoot, manuscripts.protectedCachePaths(current.id));
+  });
+  app.get<{ Params: { id: string } }>('/api/projects/:id/manuscript/recovery', project(), request => ({ draft: readRecoveryDraft(store, request.params.id) }));
+  app.post<{ Params: { id: string } }>('/api/projects/:id/manuscript/recovery', { ...project(), bodyLimit: 64 * 1024 * 1024 }, request => ({ savedAt: saveRecoveryDraft(store, request.params.id, request.body)?.savedAt ?? null }));
+  app.post<{ Params: { id: string } }>('/api/projects/:id/manuscript/recovery/clear', project(), request => { clearRecoveryDraft(store, request.params.id); return { ok: true }; });
   app.get<{ Params: { id: string }; Querystring: { file?: string } }>('/api/projects/:id/manuscript/source', project(), async request =>
     authored(request.params.id, await readFile(store.project(request.params.id).path, request.query.file)));
+  app.post<{ Params: { id: string }; Body: { document: string; files: unknown } }>('/api/projects/:id/manuscript/source/preview', { ...project(), bodyLimit: 64 * 1024 * 1024 }, async (request, reply) => {
+    const current = store.project(request.params.id);
+    const controller = new AbortController(), closed = () => controller.abort();
+    reply.raw.on('close', closed);
+    try {
+      const document = string(request.body?.document, 'Document', 1024);
+      const files = await draftSources(current.path, request.body.files, controller.signal);
+      return await manuscripts.previewDraft(current.id, current.path, document, files, controller.signal);
+    } finally { reply.raw.off('close', closed); }
+  });
   app.post<{ Params: { id: string } }>('/api/projects/:id/manuscript/source', { ...project(), bodyLimit: 64 * 1024 * 1024 }, request => {
     const project = store.project(request.params.id);
     // Like reverting a change: one Git write at a time, never during a commit.
@@ -2239,9 +2289,10 @@ export async function buildApp(options: AppOptions) {
       return { ...saved, source: authored(project.id, saved.source), tree: await manuscripts.written(project.id, project.path), at };
     })));
   });
-  app.get<{ Params: { id: string }; Querystring: { key?: string; file?: string; start?: string; end?: string; near?: string } }>('/api/projects/:id/manuscript/source/place', project(), request => {
+  app.get<{ Params: { id: string }; Querystring: { key?: string; file?: string; start?: string; end?: string; near?: string; split?: string; columns?: string; rows?: string; scaled?: string; image?: string; word?: string; wordIndex?: string } }>('/api/projects/:id/manuscript/source/place', project(), request => {
     const project = store.project(request.params.id), q = request.query;
-    return placeSource(manuscripts, project.id, String(q.key || ''), q.file, q.start, q.end, q.near);
+    const word = typeof q.word === 'string' && q.word.trim() ? q.word.trim().slice(0, 120) : undefined;
+    return placeSource(manuscripts, project.id, String(q.key || ''), q.file, q.start, q.end, q.near, undefined, q.split === '1', Number(q.columns) || 0, Number(q.image) || 0, Number(q.rows) || 0, q.scaled === '1', word, Number(q.wordIndex) || 0);
   });
   app.get<{ Params: { id: string }; Querystring: { taskId?: string; document?: string } }>('/api/projects/:id/manuscript/completions', project(), async request => {
     const current = store.project(request.params.id);
@@ -2464,9 +2515,9 @@ export async function buildApp(options: AppOptions) {
     }));
   });
   // Exact word places for the PDF view's selection layer; immutable per build key.
-  app.get<{ Params: { id: string }; Querystring: { key?: string; page?: string } }>('/api/projects/:id/manuscript/words', project(), async (request, reply) => {
+  app.get<{ Params: { id: string }; Querystring: { key?: string; page?: string; stops?: string } }>('/api/projects/:id/manuscript/words', project(), async (request, reply) => {
     const project = store.project(request.params.id);
-    const words = await manuscripts.words(project.id, String(request.query.key || ''), Number(request.query.page));
+    const words = await manuscripts.words(project.id, String(request.query.key || ''), Number(request.query.page), request.query.stops === '1');
     return reply.header('Cache-Control', 'private, max-age=31536000, immutable').send(words);
   });
   const pdfName = (name: string, suffix = '') => (name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'manuscript') + suffix + '.pdf';
@@ -2519,6 +2570,33 @@ export async function buildApp(options: AppOptions) {
   // Local images beside a Markdown document (or inside the project document's folder).
   app.get<{ Params: { id: string }; Querystring: { path?: string; doc?: string } }>('/api/projects/:id/manuscript/asset', project(), (request, reply) =>
     sendDocumentAsset(request.params.id, String(request.query.path || ''), reply, typeof request.query.doc === 'string' ? request.query.doc : undefined));
+  // LaTeX figure assets: \includegraphics paths may omit the extension, sit
+  // relative to the repository root, or use \graphicspath.
+  app.get<{ Params: { id: string }; Querystring: { path?: string; doc?: string } }>('/api/projects/:id/manuscript/figure', project(), (request, reply) => {
+    const current = store.project(request.params.id);
+    const file = resolveRepositoryFigure(current.path, typeof request.query.doc === 'string' ? request.query.doc : undefined, request.query.path);
+    if (!file) throw Object.assign(new Error('The image could not be found.'), { statusCode: 404 });
+    reply.type(file.mime)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name).replace(/'/g, '%27')}`)
+      .header('Cache-Control', 'private, no-cache');
+    if (file.mime === 'image/svg+xml') reply.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    return reply.send(fs.createReadStream(file.abs));
+  });
+  // A compiled page rendered as vector SVG, used to preview figures drawn in
+  // LaTeX (TikZ, pgfplots) that have no \includegraphics asset to load.
+  app.get<{ Params: { id: string }; Querystring: { key?: string; page?: string } }>('/api/projects/:id/manuscript/page.svg', project(), async (request, reply) => {
+    const project = store.project(request.params.id), key = String(request.query.key || ''), page = Number(request.query.page);
+    if (!Number.isSafeInteger(page) || page < 0) throw Object.assign(new Error('Page number is missing.'), { statusCode: 400 });
+    const svg = await manuscripts.pageSvg(manuscripts.pdf(project.id, key), page);
+    if (!svg) throw Object.assign(new Error('Page not found.'), { statusCode: 404 });
+    return reply
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
+      .header('Cache-Control', 'private, max-age=31536000, immutable')
+      .type('image/svg+xml; charset=utf-8')
+      .send(svg);
+  });
   // The same build with standard PDF annotations for its current notes.
   app.get<{ Params: { id: string }; Querystring: { key?: string; includeResolved?: string } }>('/api/projects/:id/manuscript/annotated.pdf', project(), async (request, reply) => {
     const project = store.project(request.params.id), key = String(request.query.key || '');
@@ -2994,13 +3072,13 @@ export async function buildApp(options: AppOptions) {
 
   // The review viewer also shows a paper's uncommitted changes against its
   // last commit. Papilot answers those routes itself, ahead of the engine's
-  // below, and the viewer posts with Papilot's token. Reverting writes files
-  // and can update the index, so it waits for review actions and commits.
+  // below, and the viewer posts with Papilot's token. Staging writes the
+  // index; reverting writes files, so it waits for review actions and commits.
   const changesAccess = { config: { resource: { project: 'projectId' }, csrf: false as const } };
   const changesToken = (request: { headers: Record<string, unknown> }) => {
     if (!equals(String(request.headers['x-review-token'] || ''), options.csrf)) throw Object.assign(new Error('This page has expired. Refresh it and try again.'), { statusCode: 403 });
   };
-  const CHANGE_ACTIONS: Record<string, ChangeAction> = { reject: 'revert' };
+  const CHANGE_ACTIONS: Record<string, ChangeAction> = { accept: 'stage', unstage: 'unstage', reject: 'revert' };
   async function requestedChanges(request: { params: { projectId: string }; query: unknown }) {
     const document = await requestedDocument({ params: { id: request.params.projectId }, query: request.query });
     return document === undefined ? changes : changes.forDocument(request.params.projectId, document);
@@ -3041,31 +3119,54 @@ export async function buildApp(options: AppOptions) {
     sendDocumentAsset(request.params.projectId, String(request.query.path || ''), reply, typeof request.query.doc === 'string' ? request.query.doc : undefined));
   app.post<{ Params: { projectId: string } }>('/review/:projectId/api/changes/decide', changesAccess, async request => {
     changesToken(request);
-    const project = store.project(request.params.projectId), b = request.body as any, action = CHANGE_ACTIONS[String(b?.action)];
-    if (!action) throw new Error('Changes can only be reverted here.');
+    const project = store.project(request.params.projectId), b = request.body as any, action = Object.hasOwn(CHANGE_ACTIONS, b?.action) ? CHANGE_ACTIONS[String(b.action)] : undefined;
+    if (!action) throw new Error('Choose stage, unstage or revert.');
     const ids = Array.isArray(b.changes) ? b.changes.filter((id: unknown): id is string => typeof id === 'string') : [];
     const round = Number(b.round);
     const act = async () => {
       let applied: { base: string; signatures: string[]; revertId?: string } | undefined;
       const result = await (await requestedChanges(request)).act(project.id, project.path, options.csrf, action, round, ids, info => { applied = info; });
-      if (applied) store.recordActivity({
-        key: `decision:changes:${project.id}:${String(applied.revertId || result.undo?.id || randomUUID())}`,
-        at: Date.now(),
-        kind: 'review_decision',
-        projectId: project.id,
-        data: { action: 'reject', count: Math.max(1, applied.signatures.length), source: 'changes', projectName: project.name },
-      });
+      if (applied) {
+        if (action === 'stage') {
+          for (const sig of applied.signatures) {
+            store.recordActivity({
+              key: `decision:changes:${project.id}:${applied.base}:${sig}`,
+              at: Date.now(),
+              kind: 'review_decision',
+              projectId: project.id,
+              data: { action: 'accept', count: 1, source: 'changes', projectName: project.name },
+            }, true);
+          }
+        } else if (action === 'unstage') {
+          for (const sig of applied.signatures) store.clearActivity(`decision:changes:${project.id}:${applied.base}:${sig}`);
+        } else if (action === 'revert') {
+          // The revert keeps the acceptances it removes, to restore them if it is undone.
+          const base = applied.base;
+          const restores = applied.signatures.flatMap(sig => store.clearActivity(`decision:changes:${project.id}:${base}:${sig}`) ?? []);
+          store.recordActivity({
+            key: `decision:changes:${project.id}:${String(applied.revertId || result.undo?.id || randomUUID())}`,
+            at: Date.now(),
+            kind: 'review_decision',
+            projectId: project.id,
+            data: { action: 'reject', count: Math.max(1, applied.signatures.length), source: 'changes', projectName: project.name, ...(restores.length ? { restores } : {}) },
+          });
+        }
+      }
       return result;
     };
-    return serialGit(project.id, () => workspace.exclusiveCommit(project.id, () => withDocumentSync(project.id, act)));
+    return serialGit(project.id, () => action === 'revert' ? workspace.exclusiveCommit(project.id, () => withDocumentSync(project.id, act)) : act());
   });
   app.post<{ Params: { projectId: string } }>('/review/:projectId/api/changes/undo', changesAccess, async request => {
     changesToken(request);
     const project = store.project(request.params.projectId), id = string((request.body as any)?.id, 'Revert ID', 80);
     return serialGit(project.id, () => workspace.exclusiveCommit(project.id, () => withDocumentSync(project.id, async () => {
       const result = await (await requestedChanges(request)).undo(project.id, project.path, options.csrf, id);
-      const key = `decision:changes:${project.id}:${id}`;
+      const key = `decision:changes:${project.id}:${id}`, revert = store.activityEvent(key);
       store.undoActivity(key);
+      // Undoing a revert stages its changes again, and with them their acceptances.
+      for (const event of Array.isArray(revert?.data.restores) ? revert.data.restores as ActivityEventRow[] : []) {
+        store.recordActivity({ key: event.key, at: event.at, kind: event.kind, projectId: event.projectId, taskId: event.taskId, agent: event.agent, model: event.model, data: event.data }, true);
+      }
       return result;
     })));
   });

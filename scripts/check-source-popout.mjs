@@ -102,7 +102,8 @@ try {
   // Its undo history came along.
   await popup.keyboard.press('ControlOrMeta+z');
   await expect(outField).not.toContainText('Herons wade.');
-  await popup.keyboard.press('ControlOrMeta+Shift+z');
+  const redo = process.platform === 'win32' ? 'Control+y' : 'ControlOrMeta+Shift+z';
+  await popup.keyboard.press(redo);
   await expect(outField).toContainText('Herons wade.');
 
   // It saves and compiles from the window; the main tab follows.
@@ -120,14 +121,15 @@ try {
   await expect(away).toBeVisible();
 
   // The window follows the workspace's theme.
+  const background = () => popup.locator('.popout-root').evaluate(element => getComputedStyle(element).backgroundColor);
+  const lightBackground = await background();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => popup.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
-  const background = () => popup.locator('.popout-root').evaluate(element => getComputedStyle(element).backgroundColor);
   assert.equal(await background(), await page.locator('.panel-group').first().evaluate(element => getComputedStyle(element).backgroundColor));
-  assert.notEqual(await background(), 'rgb(255, 255, 255)');
+  assert.notEqual(await background(), lightBackground);
   await popup.screenshot({ path: 'test-results/source-popout-dark.png' });
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect.poll(background).toBe('rgb(255, 255, 255)');
+  await expect.poll(background).toBe(lightBackground);
 
   // Moving the main window to Library or Version Management keeps the popped-out
   // editor alive with its live CodeMirror instance and undo history.
@@ -144,7 +146,7 @@ try {
   await expect(outField).toContainText('Terns wheel.');
   await popup.keyboard.press('ControlOrMeta+z');
   await expect(outField).not.toContainText('Terns wheel.');
-  await popup.keyboard.press('ControlOrMeta+Shift+z');
+  await popup.keyboard.press(redo);
   await expect(outField).toContainText('Terns wheel.');
   await popup.screenshot({ path: 'test-results/source-popout-window-on-git.png' });
   await page.screenshot({ path: 'test-results/source-popout-main-on-git.png' });
@@ -197,7 +199,7 @@ try {
     await page.getByRole('menuitemradio', { name: 'Open in a new window', exact: true }).click();
   })()]);
   watch(panelWindow);
-  await expect(panelWindow.getByRole('tab', { name: 'intro.tex' })).toBeVisible();
+  await expect(panelWindow.locator('.panel-tabs').getByRole('tab', { name: 'intro.tex' })).toBeVisible();
   await expect(panelWindow.locator('.panel-tab-action')).toHaveCount(0);
   await panelWindow.close();
   await expect(page.locator('.panel-group:has([data-tab="new"])')).toBeVisible();

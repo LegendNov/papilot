@@ -1,9 +1,9 @@
 import { Compartment, EditorState, Prec, RangeSet, StateEffect, StateField, Text, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, GutterMarker, ViewPlugin, WidgetType, drawSelection, gutter, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { Decoration, EditorView, GutterMarker, ViewPlugin, WidgetType, drawSelection, gutter, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, runScopeHandlers, type DecorationSet, type Panel, type ViewUpdate } from '@codemirror/view';
 import { acceptCompletion, autocompletion, closeCompletion, completionKeymap, startCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { HighlightStyle, bracketMatching, syntaxHighlighting } from '@codemirror/language';
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
+import { SearchQuery, closeSearchPanel, findNext, findPrevious, getSearchQuery, highlightSelectionMatches, replaceAll, replaceNext, search, searchKeymap, selectMatches, setSearchQuery } from '@codemirror/search';
 import { Chunk } from '@codemirror/merge';
 import { tags } from '@lezer/highlight';
 import type { ProjectSearchHit, SourceCompletionContext } from '../shared.ts';
@@ -34,8 +34,8 @@ export interface SourceEditorOptions {
   onChange: () => void; onSave: () => void;
   /** Escape outside the search panel; returns whether it was used. */
   onEscape: () => boolean;
-  /** The main cursor moved to another line (0-based) by the author. */
-  onCursor?: (line: number) => void;
+  /** The main cursor moved (0-based line and column) by the author. */
+  onCursor?: (line: number, column: number) => void;
   /** A change bar was clicked, at a line (0-based) of its change. */
   onChangeBar?: (line: number) => void;
   /** An action of a review card shown in the text was pressed, for its changes. */
@@ -78,6 +78,7 @@ const theme = EditorView.theme({
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
   '.cm-panel.cm-search': { padding: '6px 10px', fontFamily: 'var(--sans)', fontSize: '12px' },
   '.cm-panel.cm-search input, .cm-panel.cm-search button': { fontFamily: 'var(--sans)', fontSize: '12px' },
+  '.cm-search-count': { display: 'inline-block', minWidth: '42px', margin: '0 4px', color: 'var(--text-3)', fontSize: '11px', fontVariantNumeric: 'tabular-nums', textAlign: 'center', whiteSpace: 'nowrap' },
   '.cm-textfield': { border: '1px solid var(--line)', borderRadius: '6px', backgroundColor: 'var(--bg)', color: 'var(--text)', padding: '3px 6px' },
   '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '6px', color: 'var(--text)', padding: '3px 8px' },
   // Context-aware LaTeX / Typst completion menu, using Papilot's floating surface tokens.
@@ -498,6 +499,177 @@ const reviewField = StateField.define<ReviewState | null>({
 });
 const reviewView = (options: SourceEditorOptions) => EditorView.decorations.compute([reviewField, 'doc'], state => reviewDecorations(state.field(reviewField), state.doc, options));
 
+// The built-in CodeMirror search panel has no match position/count. Keep its
+// DOM structure and keyboard behavior, adding a `current / total` readout.
+class CountSearchPanel implements Panel {
+  dom: HTMLElement;
+  private query: SearchQuery;
+  private searchField: HTMLInputElement;
+  private replaceField: HTMLInputElement;
+  private caseField: HTMLInputElement;
+  private reField: HTMLInputElement;
+  private wordField: HTMLInputElement;
+  private countEl: HTMLElement;
+
+  constructor(private view: EditorView) {
+    const doc = view.dom.ownerDocument;
+    const phrase = (text: string) => view.state.phrase(text);
+    this.query = getSearchQuery(view.state);
+    const input = (props: Partial<HTMLInputElement> & { className?: string; label?: string }) => {
+      const field = doc.createElement('input');
+      field.className = props.className || 'cm-textfield';
+      if (props.type) field.type = props.type;
+      if (props.name) field.name = props.name;
+      if (props.value !== undefined) field.value = props.value;
+      if (props.placeholder !== undefined) field.placeholder = props.placeholder;
+      if (props.checked !== undefined) field.checked = props.checked;
+      if (props.label) field.setAttribute('aria-label', props.label);
+      return field;
+    };
+    this.searchField = input({ value: this.query.search, placeholder: phrase('Find'), label: phrase('Find'), name: 'search', className: 'cm-textfield' });
+    this.searchField.setAttribute('main-field', 'true');
+    this.replaceField = input({ value: this.query.replace, placeholder: phrase('Replace'), label: phrase('Replace'), name: 'replace', className: 'cm-textfield' });
+    this.caseField = input({ type: 'checkbox', name: 'case', checked: this.query.caseSensitive });
+    this.reField = input({ type: 'checkbox', name: 're', checked: this.query.regexp });
+    this.wordField = input({ type: 'checkbox', name: 'word', checked: this.query.wholeWord });
+    this.searchField.addEventListener('input', () => this.applyQuery());
+    this.searchField.addEventListener('change', () => this.applyQuery());
+    this.searchField.addEventListener('keyup', () => this.applyQuery());
+    this.replaceField.addEventListener('input', () => this.applyQuery());
+    this.replaceField.addEventListener('change', () => this.applyQuery());
+    this.replaceField.addEventListener('keyup', () => this.applyQuery());
+    this.caseField.addEventListener('change', () => this.applyQuery());
+    this.reField.addEventListener('change', () => this.applyQuery());
+    this.wordField.addEventListener('change', () => this.applyQuery());
+    this.countEl = doc.createElement('span');
+    this.countEl.className = 'cm-search-count';
+    this.countEl.setAttribute('aria-live', 'polite');
+    const button = (name: string, onclick: () => void, content: string) => {
+      const el = doc.createElement('button');
+      el.className = 'cm-button';
+      el.name = name;
+      el.type = 'button';
+      el.textContent = content;
+      el.addEventListener('click', onclick);
+      return el;
+    };
+    const label = (field: HTMLInputElement, text: string) => {
+      const el = doc.createElement('label');
+      el.append(field, doc.createTextNode(text));
+      return el;
+    };
+    this.dom = doc.createElement('div');
+    this.dom.className = 'cm-search';
+    this.dom.addEventListener('keydown', event => {
+      if (runScopeHandlers(this.view, event, 'search-panel')) {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'Enter' && event.target === this.searchField) {
+        event.preventDefault();
+        (event.shiftKey ? findPrevious : findNext)(this.view);
+      } else if (event.key === 'Enter' && event.target === this.replaceField) {
+        event.preventDefault();
+        replaceNext(this.view);
+      }
+    });
+    this.dom.append(
+      this.searchField,
+      this.countEl,
+      button('next', () => findNext(view), phrase('next')),
+      button('prev', () => findPrevious(view), phrase('previous')),
+      button('select', () => selectMatches(view), phrase('all')),
+      label(this.caseField, phrase('match case')),
+      label(this.reField, phrase('regexp')),
+      label(this.wordField, phrase('by word')),
+    );
+    if (!view.state.readOnly) {
+      this.dom.append(
+        doc.createElement('br'),
+        this.replaceField,
+        button('replace', () => replaceNext(view), phrase('replace')),
+        button('replaceAll', () => replaceAll(view), phrase('replace all')),
+      );
+    }
+    const close = button('close', () => closeSearchPanel(view), '×');
+    close.setAttribute('aria-label', phrase('close'));
+    this.dom.append(close);
+    this.updateCount();
+  }
+
+  private applyQuery() {
+    const query = new SearchQuery({
+      search: this.searchField.value,
+      caseSensitive: this.caseField.checked,
+      regexp: this.reField.checked,
+      wholeWord: this.wordField.checked,
+      replace: this.replaceField.value,
+    });
+    const searchChanged = query.search !== this.query.search || query.caseSensitive !== this.query.caseSensitive ||
+      query.regexp !== this.query.regexp || query.wholeWord !== this.query.wholeWord;
+    if (!query.eq(this.query)) {
+      this.query = query;
+      this.view.dispatch({ effects: setSearchQuery.of(query) });
+      if (searchChanged && query.valid) findNext(this.view);
+      this.updateCount();
+    }
+  }
+
+  private setQuery(query: SearchQuery) {
+    this.query = query;
+    this.searchField.value = query.search;
+    this.replaceField.value = query.replace;
+    this.caseField.checked = query.caseSensitive;
+    this.reField.checked = query.regexp;
+    this.wordField.checked = query.wholeWord;
+  }
+
+  private updateCount() {
+    if (!this.query.search || !this.query.valid) {
+      this.countEl.textContent = '';
+      this.countEl.removeAttribute('aria-label');
+      return;
+    }
+    const matches: { from: number; to: number }[] = [];
+    try {
+      const cursor = this.query.getCursor(this.view.state.doc);
+      for (let next = cursor.next(); !next.done; next = cursor.next()) matches.push(next.value);
+    } catch {
+      this.countEl.textContent = '';
+      this.countEl.removeAttribute('aria-label');
+      return;
+    }
+    const total = matches.length;
+    let current = 0;
+    if (total) {
+      const selection = this.view.state.selection.main;
+      let index = matches.findIndex(match => match.from === selection.from && match.to === selection.to);
+      if (index < 0) {
+        index = matches.findIndex(match => match.from <= selection.head && selection.head <= match.to);
+        if (index < 0) index = matches.findIndex(match => match.from >= selection.head);
+        if (index < 0) index = total - 1;
+      }
+      current = index + 1;
+    }
+    this.countEl.textContent = `${current} / ${total}`;
+    this.countEl.setAttribute('aria-label', `${current} / ${total}`);
+  }
+
+  update(update: ViewUpdate) {
+    const query = getSearchQuery(update.state);
+    const changed = !query.eq(this.query);
+    if (changed) this.setQuery(query);
+    if (changed || update.docChanged || update.selectionSet) this.updateCount();
+  }
+
+  mount() {
+    this.searchField.select();
+  }
+
+  get pos() { return 80; }
+  get top() { return false; }
+}
+
 export class SourceCodeEditor {
   view: EditorView;
   private editable = new Compartment();
@@ -533,7 +705,7 @@ export class SourceCodeEditor {
         { key: 'Mod-i', run: startCompletion },
         { key: 'Tab', run: acceptCompletion },
       ])),
-      search({ top: false }), highlightSelectionMatches(), languageFor(file), syntaxHighlighting(highlight), EditorView.lineWrapping, theme, this.font.of(fontTheme(editorFontSize())),
+      search({ top: false, createPanel: view => new CountSearchPanel(view) }), highlightSelectionMatches(), languageFor(file), syntaxHighlighting(highlight), EditorView.lineWrapping, theme, this.font.of(fontTheme(editorFontSize())),
       this.editable.of(EditorState.readOnly.of(false)), changeBars(base, options.onChangeBar), completionOriginField, focusField, flashField, this.review, authorsField, cursorsField, cursorsView,
       EditorView.contentAttributes.of({ 'aria-label': options.label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
       keymap.of([
@@ -544,8 +716,10 @@ export class SourceCodeEditor {
       ]),
       EditorView.updateListener.of(update => {
         if (update.docChanged && !this.silent) options.onChange();
-        if (options.onCursor && update.selectionSet && !this.silent && update.transactions.some(tr => tr.isUserEvent('select') || tr.isUserEvent('input') || tr.isUserEvent('delete')))
-          options.onCursor(update.state.doc.lineAt(update.state.selection.main.head).number - 1);
+        if (options.onCursor && update.selectionSet && !this.silent && update.transactions.some(tr => tr.isUserEvent('select') || tr.isUserEvent('input') || tr.isUserEvent('delete'))) {
+          const head = update.state.selection.main.head, line = update.state.doc.lineAt(head);
+          options.onCursor(line.number - 1, head - line.from);
+        }
       }),
     ] });
   }
