@@ -766,6 +766,11 @@
     "textHash": "126572e543f0b4ed6f6b924a12e662e8930e8310a19b7880fc8f36e27f5b2a3b",
     "model": "codex"
   },
+  "Disable": {
+    "revision": "8bb8b938e248dc7157d0a19f04393a9d3fe9cb62072427074245a2531dd8a846",
+    "textHash": "7df5c456c765e4c30da0afd87be09c7056c30c99acac52ceb15d4acea400c9fd",
+    "model": "manual"
+  },
   "Discard and close": {
     "revision": "ed1972089cfeee39c9049080feba86b7db492a6af34908447ab355f60802e90e",
     "textHash": "7e5590b331a28557196270a540e7c0b9344eb456e9861d50b2b56264769e4a91",
@@ -855,6 +860,11 @@
     "textHash": "b0287e885a0a5fc42573519e77f6819bede7b37802505614f683281d9448d6fb",
     "model": "manual"
   },
+  "Edited": {
+    "revision": "b74197b39d0f0b37979c173ce1cf50e2c4c0ace383b1a02760e9a9cc322938bb",
+    "textHash": "d0c9d92453abfdc2dcd22c07b5e84ee9d2c60697ec2620d03e5166a33d7197fc",
+    "model": "manual"
+  },
   "Editing in the composer": {
     "revision": "54a86cf5d6b7b4b430e13267e3bde2a81639afa5fc1edd1ce2ac23540b427877",
     "textHash": "643c5320d38c510b7f85312438fac8bbbceabb216a6f11f86f44d5f154ca9c58",
@@ -869,6 +879,11 @@
     "revision": "93623353286278957a3bc6b6fa519e5b71e5b275589db1acce14a15f408887c0",
     "textHash": "97eb336585031c9c026dbc0ef15371a2d2cb51f64bea7edd25bb4df81a81718e",
     "model": "curated"
+  },
+  "Enable": {
+    "revision": "1b0ad666455d6ec5152f9cfefe8377cc56abeeac5c70b5e038a9bfeabfd41085",
+    "textHash": "f4f0ead1116b5b6262acd34416ca92f9896a706976973b14218484693f28a437",
+    "model": "manual"
   },
   "Enable ChatGPT Pro (web)": {
     "revision": "697cf818a56e48a7f34d026f9d49d00d8402aaaab679d9be37f73a73cdfdd46c",
@@ -929,6 +944,11 @@
     "revision": "ca126559433431aea0f4b1fbd61eb0a6dcdb40f3c76db0776192073c6a46286f",
     "textHash": "4c322f4b7d921c0fc50f269d3335f054c9730e9a81f0d5ba2ce22507de21a361",
     "model": "gemini-4-argon-medium"
+  },
+  "Export": {
+    "revision": "4e03349a337ad9e56d1e780b3a05f0d9ef3f1b8660043057e50edde4c788024d",
+    "textHash": "76420433f22d1c80eafa86c61398ab3bd4e6d4149271f82525054ccb97f669fd",
+    "model": "manual"
   },
   "Fetch models": {
     "revision": "5c243f0620d9de975c16597ac7dd3b9d901f06cff56d667e00243c0a37334f41",
@@ -1019,6 +1039,11 @@
     "revision": "ff0072276e25fa69d19ba09898333fb5ffd19a3e7569c78a44c70b72667e69eb",
     "textHash": "07e7ecb8963f4ba64207ccfbcccc941c3d9567c95fafe464ec32bafda7ba7949",
     "model": "gemini-4-argon-medium"
+  },
+  "History": {
+    "revision": "1d3a7140ef11198b8adfadbec9892718d0a59e338ac57c3070a18b990c8cd67d",
+    "textHash": "6fd29579ab66d263eefe74db0720937e2b50c57d4a7a5d31bea70fe1b076d854",
+    "model": "manual"
   },
   "Ignoring case": {
     "revision": "e696721c035f7e6eb4436a2d7dee50d827f37e4a033f1c79bc9add98332efeb3",
@@ -1936,7 +1961,7 @@
     "model": "curated"
   },
   "Reset": {
-    "revision": "0e1f984cb24cf49f0c082f789059c0856021b5c6bcc33c3958ccb21ed157a17a",
+    "revision": "ea8fa4f18f10b928c69f5bd807150f7121e4965dc0db5d27670424dbc0efdbc2",
     "textHash": "cb5d682bac3d1a2d0012ad9d472f38630b60b4f2849d99b2ae3b4d109a962d87",
     "model": "gemini-4-argon-medium"
   },
@@ -1944,6 +1969,11 @@
     "revision": "618c815c3feb35b9b6b48ef56306f2061d1d1afba8a8355784eee17e2a805693",
     "textHash": "94d4830225361d218a1bf2457c92925209e365dc022fda62e8e26beb9917acf7",
     "model": "codex"
+  },
+  "Resume": {
+    "revision": "3103ec8e6d136ad659be5fdab9c33e0a9c5621e10ca6e691c4ed1cccfc4e97ec",
+    "textHash": "7c9691192f1b73408bbe4c0cb6d00db94375ca9d8fce0a0d5985e7a5178f083f",
+    "model": "manual"
   },
   "Review PDF notes": {
     "revision": "d43a6b650fd7f81b6e28b41fb72f56cf352196c1045518fca2ff08a4b7efbca3",
@@ -2080,6 +2110,11 @@
     "textHash": "15325ffb06ae3f62630576a0fea5f51a71ab6eed907ef3b045e930ea11f2e922",
     "model": "manual"
   },
+  "Select all": {
+    "revision": "1940d3fc7326f62b9dc229624b7a2c0fed8abb7d68e46c33b7d28525c58cb49a",
+    "textHash": "3a5040b68abf75f96f27ffe441fe8876250befeb6b51b0232c347e58fc42bb28",
+    "model": "manual"
+  },
   "Selected work": {
     "revision": "e73fb7a892838e9ad96bf2051a51b459196bb9e8abcf474412b829f27290d740",
     "textHash": "82f82ef102193a4c39614c23679edcc03ff545b604d47c16d8a097e6d0b5971f",
@@ -2174,6 +2209,11 @@
     "revision": "a80a56716f90ccdc888802385abf70348a9eba8647d8a6cf662f064972ea7d29",
     "textHash": "cffc842f374b90f6b87804611dbf9d50b837b814b1e6971093c6dc8d48e42722",
     "model": "curated"
+  },
+  "Shared": {
+    "revision": "54e93299d8f4196cb590ca83c65a32a6a09954168e736d316c07019303e2e8e8",
+    "textHash": "898884fa55f2654fbb9ee468f29812a0e04d29af60712e0dc88eda0bb1c0af65",
+    "model": "manual"
   },
   "Shortcut failed. Try again.": {
     "revision": "7c59f7e270e2ca5f37403e40fc9c632c71a5a61d53292a8a3b463098bf0ed6b7",
@@ -2495,6 +2535,11 @@
     "source": "7e65a7b92cf6748c5dae1adbabd9a436da40b6b5bd13a42c3ce844c93c8548ac",
     "translation": "f66cef6aa2b615e68ee1b1d13519acbda9ac1c75573db23f19537eb5e2464f58"
   },
+  "This paper": {
+    "revision": "977814980f2bd7f5ee27009c6d89a13ca4eb7c66b7814424fde9d51789476a95",
+    "textHash": "26ae01d0155d8a3ec10e69a4387b76955c1a8f8492642769db0e4504aa0a50cb",
+    "model": "manual"
+  },
   "This prompt points ChatGPT Pro to your synced GitHub repo for full-manuscript context. Copy it into ChatGPT Pro, then paste its reply below.": {
     "revision": "252eca20d6ccbfcb9cc11cfee8c617e4b9ebc87fa4f056c48d1755a11c194318",
     "textHash": "7a66f5cb8b4511d46da178a4b4f5121ab4bc305e28dea4b9f308aaadff001cfc",
@@ -2784,6 +2829,11 @@
     "revision": "a03b582cc706c899dbc8f61ea7f4e2ce18decd8195b54014fe1fbefcff986562",
     "textHash": "36082ce94285412608deddc79b2911ddd935b8a41a21cf34a9793ee4438bc8cb",
     "model": "gemini-4-neon-medium"
+  },
+  "Working…": {
+    "revision": "daa426905b1a5b961da834c12e1fcf9e827c7c5c509629c680e5bcbf45c39614",
+    "textHash": "574ec7517de1474c6d0d3f4003c90bceb6a2740af7e03141b52838256fe51aa0",
+    "model": "manual"
   },
   "Works": {
     "revision": "18a7f0dfc834ab0ed9091745c00ff7afd41a1ba45740ee1232d89d0733dbaf8b",

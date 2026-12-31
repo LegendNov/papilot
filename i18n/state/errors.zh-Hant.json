@@ -899,6 +899,11 @@
     "textHash": "fabe809314ec38d28f0226d1ce698e7fe34f7bfec3689220a44c3bea3476f8d7",
     "model": "Gemini 4 Carbon (Medium)"
   },
+  "Manage knowledge on the local computer.": {
+    "revision": "763290be2caaea8aea14347b26c844390735717ccc76eb2d07967115ba1a52ef",
+    "textHash": "59b5e84a25c21f5155dac6f983c5e957cd5825be2bf38f52959824cd35dd8415",
+    "model": "manual"
+  },
   "Manage this suggestion in its AI review task, or copy it to the manuscript first.": {
     "revision": "cfe738009a67bc4a27d881b9ec6116b62f601436ac7537882504ff0e987a375e",
     "textHash": "b80ebdba8fcaaeb828f94b13654493eae4ba16ffc79a891b256949803302e7eb",
@@ -913,6 +918,11 @@
     "revision": "0308580df9028b3adc78591a29d0e7660226ba371ece717ee895365caa204969",
     "textHash": "47b533025fabddd1e6e273250103a7654d86d48211bd0d0cf5c4d44c193ec41d",
     "model": "gemini-4-argon-medium"
+  },
+  "Missing Word document.": {
+    "revision": "c9c93904797ff7da7a46e35bc1046b0d2555afdd8a2f1048b7af056b3bd1fed8",
+    "textHash": "0209d60af2f745d510ad378810f73483205b8b26137e5e1704271a10d79cc931",
+    "model": "manual"
   },
   "Missing file or text.": {
     "revision": "819f35ddd56eaf42d4590b3ba6f55ce77ca32973186aec0250c31a66447b6de8",
@@ -2545,6 +2555,11 @@
     "revision": "27192199c298a89dc1b13295efa1ff0cce3b6c8bfc62ad2d3c6e04f04429d487",
     "textHash": "d202f05d9c2ca38ad366f09fa553061793c3de10bf849547458de2f4c80cb22f",
     "model": "gemini-4-argon-medium"
+  },
+  "Word XML exceeds 32 MB.": {
+    "revision": "392c295738c1a669d2b4ad82f23eb25ee43b38a4048f2fdc7a3a61d87bb06f97",
+    "textHash": "762dca8a8ebc6d14dbd247f9bcb89f55555917a3414fd7e5d8953d481b82e928",
+    "model": "manual"
   },
   "Worker did not return a valid JSON patch.": {
     "revision": "aede759876fda185f335bca6c4f4de8a33af1755fcc6e6b36314520e0a7e1026",
