@@ -22,6 +22,16 @@ Notable changes to Papilot, newest first. The format follows [Keep a Changelog](
 
 ### Fixed
 
+- Keep loading the conversation when you select the same task again. If a task finishes while you hover over it, opening it shows the final reply without waiting for another refresh.
+- Recheck submitted notes when you open a task after a slow preview or return to it while notes are still loading. If someone has already returned a note to the manuscript, you’ll see **Undo return to manuscript**.
+- Pause the five-second **Undo** timer while another action on the archived task, such as generating a title, temporarily disables **Undo**.
+- Keep the sidebar on the list you choose when **Archive** or **Undo** finishes. You can switch between current and archived tasks while finishing a rename and select another task immediately.
+- Stop retrying a task’s conversation when the browser goes offline during a preview. The conversation loads when the connection returns.
+- Keep task order stable during a rename so background updates no longer interrupt text conversion. Press **Enter** to save the finished title or **Escape** to cancel.
+- Holding **Space** while **Undo** is busy can no longer retry a failed restore or restore a different task. When the last archived task is restored, an open **Task list actions** menu closes and returns focus to search.
+- Keep **Undo** visible after archiving a task with the sidebar closed. Resizing the window keeps focus on **Undo** or **Dismiss**, so you can retry a failed **Undo** from the keyboard. If restoring a task removes or disables the focused control, focus moves to the restored task, to search if the task is outside the current list, or to **Show task list** if the sidebar is closed. This also works when another session restores the task.
+- Open **Rename task** from the command palette even if another task’s **Undo** notice disappears at the same time.
+- Prevent a click from pinning the wrong task when a background update or an expiring **Undo** notice shifts the list. You can still select another task immediately after you pin, archive or restore a task or dismiss the notice.
 - Clicking a desktop notification opens its task even when the window is still starting up. If you choose another task or document in the meantime, Papilot keeps your selection.
 - Phone browsers that only show notifications from a service worker, such as Chrome on Android and Papilot added to an iPhone home screen, no longer offer a **Notifications** switch that shows nothing: **Settings → Notifications** now says the browser cannot show notifications.
 - With `latexmk` on TeX Live, LaTeX papers now compile with matching local files that Git ignores, including PDF figures, generated source files and private bibliographies. **Files** marks these inputs with a laptop icon and **Compilation Problems** lists them. The preview recompiles when an input changes. Task reviews, **Uncommitted** and version comparisons use today’s copies, including figures referenced by only one version. Publishing a task again refreshes its review after a local file changes. MiKTeX and the experimental PhiTeX compiler do not report their file searches. ([#518](https://github.com/PapilotAI/papilot/issues/518))
