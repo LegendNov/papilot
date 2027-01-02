@@ -578,6 +578,12 @@ jobs:
       - name: task-preparation
         if: ${{ steps.build.outcome == 'success' && !cancelled() && matrix.shard == 3 }}
         run: node --import tsx scripts/check-task-preparation.mjs
+      - name: dictation
+        if: ${{ steps.build.outcome == 'success' && !cancelled() && matrix.shard == 3 }}
+        run: node scripts/check-voice.mjs
+      - name: host-chrome
+        if: ${{ steps.build.outcome == 'success' && !cancelled() && matrix.shard == 3 }}
+        run: node scripts/check-host-chrome.mjs
       - name: typeless
         if: ${{ steps.build.outcome == 'success' && !cancelled() && matrix.shard == 3 }}
         run: node scripts/check-typeless.mjs
@@ -628,6 +634,7 @@ jobs:
             test-results/pdf-tools-note-open.png
             test-results/history-comparison-*.png
             test-results/typeless-*.png
+            test-results/voice-*.png
             test-results/in-flight-marks/*.png
           if-no-files-found: ignore
           retention-days: 7

@@ -263,6 +263,11 @@
     "textHash": "c1feac0a4151167b5a282cc4d58defad8fb1c045be923613b943d61eb53b4f92",
     "model": "gemini-4-argon-medium"
   },
+  "Add an API key on the workspace computer.": {
+    "revision": "f91110d378b2821701966bd58038eda715e7bf17827ebc25fccb653de049d51a",
+    "textHash": "b0bd08b77e4df3812e2124cb97366f2fe30b5e967372a1b801bba84a168d2795",
+    "model": "gpt-6.3-astra"
+  },
   "Add anchor": {
     "revision": "636d4b93108129139285673d6c070b48ad6a2423aa20dcda5be184910fe21c39",
     "textHash": "c85461dee9fd4d118631c24bd5154f9311d82f20fe085e4b08ba4eb3001e9ab0",
@@ -608,6 +613,11 @@
     "textHash": "0f4df71ea3e60f689612fa2f647c79bee4cf7ad8a5129c552ab7d0969f5ef1f4",
     "model": "Gemini 4 Carbon (Medium)"
   },
+  "All languages": {
+    "revision": "5ac1d00a64b1047e08e159c6b99d4d030fb6ce6e96bd79648dcb1dcfdd1c006d",
+    "textHash": "dcdcf499c2bd315bfbe0f7891df237d443491b53b4f05f4691ac34567059c569",
+    "model": "gpt-6.3-astra"
+  },
   "All projects": {
     "revision": "4e5b610e197835fede5626a0dca9b75c4af89ec8636ab7bb21a6cb2255d19b62",
     "textHash": "f21c564a34482c7922ae6033d40765070849282fc231ed2d8ee600b158a39b43",
@@ -893,6 +903,21 @@
     "textHash": "c8a5098d6b466ece4fae885357c109158a88ec85df0e3f9f1a816fcfe9d0ac4b",
     "model": "gemini-4-argon-medium"
   },
+  "Audio goes through the workspace computer to {provider}.": {
+    "revision": "672df6a71a64dc12521faed43a13a4f4d4c6dc074303b22468085b3cd0343672",
+    "textHash": "d40a383ffa8daa0b63cd486dbdcfc2d6f48c8726d84692939b6a2b6ed161fd87",
+    "model": "gpt-6.3-astra"
+  },
+  "Audio is processed on the workspace computer and discarded.": {
+    "revision": "1e6fb4326374da0dd0fa66cf77744a56aa27a117039f20268d66e0aae5272d00",
+    "textHash": "4a350135336c953f4f0c1c92af5ea4e53a848f727f995c5cc7b89aaea3a13058",
+    "model": "gpt-6.3-astra"
+  },
+  "Audio stays on this device.": {
+    "revision": "b41ee234db58c759e8c25b039523fc29489c3717f92094a2a70865a12f5f1080",
+    "textHash": "5dca5f054bb87d27d65f5f41b7f8c501a0ad23f06aa1bb1d65368ea37e8b1563",
+    "model": "gpt-6.3-astra"
+  },
   "Authors": {
     "revision": "2cb61eb110d7dbfcafc43231a2b670d3585d2380c44c0e2c481e104de50af6fb",
     "textHash": "d8d6097381bd44153671d4c343642e51ea4cfcead776693be67f8360b68b3a52",
@@ -1023,6 +1048,11 @@
     "textHash": "6d68ec494b28580ae966f3604cb737cd9da20fbe85a09c59224b653f0343d6de",
     "model": "gemini-4-argon-medium"
   },
+  "Browse": {
+    "revision": "8f553deeba4c55049e7abe2ccadd149836532bf3b3de3b68ecd4dd44101067ea",
+    "textHash": "6e7780ca6921c098e50bac15e0b7d008e43262487bd178cbea79f8577f2a87c3",
+    "model": "gpt-6.3-astra"
+  },
   "Browse conference, journal, and thesis templates": {
     "revision": "1e0f9e5cd10a46d5b8cc7133f9d360c9bc205d7dd21567252d5cac8f584b759b",
     "textHash": "72ec5075aa2ec28dd5ee71293b23147ee54cac3b17f51d147b5835a53388a3a9",
@@ -1101,6 +1131,11 @@
     "revision": "a61caeff0314db01cc36e5fabdc4d815e8c977bd8643a116d346fd42b4f36144",
     "textHash": "c269a94ce018bc7ac9f8b16c11119cbe908c55ca4044cc083a64b9724d3b08f6",
     "model": "gemini-4-argon-medium"
+  },
+  "Cancel dictation": {
+    "revision": "0c5e9111a33bc556c5ae72e859a4754e3aed608f85b833534561ea2d72d26618",
+    "textHash": "f31803906191627fec0b84fcd51d79e7f4ba493e9cc517212a6c23a212714ea1",
+    "model": "gpt-6.3-astra"
   },
   "Cancel editing queued message": {
     "revision": "25949d69951d9dd721b7cec42dfc97564edb56a84c6a8e2bbe76c3c797564a91",
@@ -1221,6 +1256,11 @@
     "revision": "8073f442cfffbc5df862e3e536d7b2a95086de644b31d1d42bb938ec61dc99f7",
     "textHash": "269c846ab324b6707fe7601d6e20504859ca36a1b99c62b1f7cce5e7137512f4",
     "model": "gemini-4-argon-medium"
+  },
+  "Check microphone access and try again.": {
+    "revision": "c97e8bd25325194b4aca8dfb68cf89ce8ac8f57433fb969449b449a77bb54aba",
+    "textHash": "02f7e048d5b2c6958ef23f274314573fd1352c31d2d87bb011213c1b7040c27b",
+    "model": "gpt-6.3-astra"
   },
   "Check now": {
     "revision": "b9576ecd240239ba6914e7c349a27fcc139c37df23efcf27b39a0f0ff1815d33",
@@ -1392,6 +1432,11 @@
     "textHash": "33a64ca5c406230b9ae5ad87d731d0ee45bafed3af0db59f526636e256d3fc14",
     "model": "gemini-4-argon-medium"
   },
+  "Choose an unused shortcut with Ctrl, ⌘ or Alt.": {
+    "revision": "1aea07ecf77e67af234702cb35a1d6845488b6e6b550bbc351a20fec6c48e9f5",
+    "textHash": "67de41f91544a6bb0d75fa7925472b80c3aaaf1dcd89e6caa50b8f4bffd42d60",
+    "model": "gpt-6.3-astra"
+  },
   "Choose attachments": {
     "revision": "8dddce1380fcdc04ea30fee6ecc6008c26af18716ddc9ec61ec96a596db201d6",
     "textHash": "639e9e132d3028d2ea6578c337de014721b9080793e3d6cc3402eb35144b0d1f",
@@ -1491,6 +1536,31 @@
     "revision": "82320bc01924aa83885a9439352367b0bd921f0c84f20ac5d3e8ae6b2202eec2",
     "textHash": "6ee16e1f5ede99e03034b5fc9378a38e7518acc9371cf956af923825bfa0a7e2",
     "model": "gemini-4-argon-medium"
+  },
+  "Clean up transcripts": {
+    "revision": "bff6da6cc6a7b50cd7efb1b72a27ec11a1c1aa66e8d4d387acfaf673bf1471cd",
+    "textHash": "ac67361fc0cec643b3c4981049913468cf24a5e23b4daf4275811d420057d888",
+    "model": "gpt-6.3-astra"
+  },
+  "Cleaning up…": {
+    "revision": "dd293e57f9292d368cb56fd3df7c990f18578759b644e39f9d4791fd9cabe0ce",
+    "textHash": "352fc86ce8628b28a5ad047d7dd30fcf8afb1564eb1e4136c2ead4cbe09451d0",
+    "model": "gpt-6.3-astra"
+  },
+  "Cleanup failed. Inserted the original transcript.": {
+    "revision": "9339f6cd8769ca1f7593f87e3a670265476d58cbcd5c5f127224a63ee10888a4",
+    "textHash": "fbfa77665c730694275fe3cdb8aac408496669b22289237fd55b8cbc61393fc1",
+    "model": "gpt-6.3-astra"
+  },
+  "Cleanup instructions": {
+    "revision": "ecacee3d2eb0f5452920c300babd70da9cbadccc21ad191b78fa5782ad9aad2c",
+    "textHash": "826195208bb6d6745633e0cebc154979323c53987de8f4a99e47a71ccf3cab41",
+    "model": "gpt-6.3-astra"
+  },
+  "Cleanup model": {
+    "revision": "be7b338e3a4ff3183c92a816260e7d22d2ad3f7478e3aafee69759aa0b96606d",
+    "textHash": "d2fdb79eeacaa59d1111943d481f909e8e3b2ec429c119eb7df64ca9a0a6273b",
+    "model": "gpt-6.3-astra"
   },
   "Clear cloud data": {
     "revision": "846eeab182045323ea8157406791a96a53ad9ec2d24e40f8a1e6a69b44840cc5",
@@ -1856,6 +1926,11 @@
     "revision": "d7250a1c4c90c7819f675c3e784914ed3796a8677841215e891af11d47151a20",
     "textHash": "348defe010d76b6d0691292bd9d716b28ca6c4b60e8f0b536d0fb7cc8ced5f33",
     "model": "gemini-4-argon-medium"
+  },
+  "Compare models": {
+    "revision": "9a4f999625483c5b430614d9957fb9956a9de50ca1ed6f2183a02e06e837d852",
+    "textHash": "4f0141639065189b2e5ca4ebf43bb3b9a574bc413eadd39c7b1650aff08f9d86",
+    "model": "gpt-6.3-astra"
   },
   "Compare with current draft": {
     "revision": "fdd2b0558ec4eef56a482de35e072ea29e18a30ba0b1e9b542babc0d7f7d70d0",
@@ -2245,6 +2320,11 @@
     "textHash": "67d56549c47dd73ee179209d3f8fe3f6e69dd26e5f357a1a6367dbd97b9c7d70",
     "model": "Gemini 4 Carbon (Medium)"
   },
+  "Correction cue": {
+    "revision": "e445524ee9b5896a7ba636b35241724dd37a0a7847db5fdb5612c113e3c8f804",
+    "textHash": "f4663637bf657071c6632fe9c748a5a2dabd91c847e508c5376b2fa0b5de07b4",
+    "model": "gpt-6.3-astra"
+  },
   "Could cite": {
     "revision": "aa2c1ea709b8ac52953dea063408234d41021ce1d262f022e02fb7b4723e9413",
     "textHash": "0805cb871d51b7f29a9580be5b998c53ed69e8d86f353f359edf6a56c61cc924",
@@ -2432,6 +2512,11 @@
     "revision": "6a5f1e4d9c1910a086c0ba15ca0436563fb08ae36616f428435fa92fd2f17f95",
     "textHash": "cbd37b988d612f2f576659b8162d9bd0f179b09ca2bf2307e898730e05b8fb29",
     "model": "gemini-4-neon"
+  },
+  "Could not update voice settings.": {
+    "revision": "3001564bfa58a76923d594c7489107cf185b56b2f3902deebd3e6f60f8e82b29",
+    "textHash": "b9ebfdda2ad77f6d6b70ab041133cf285360cf45e2352bfbc714a0f59750d6d6",
+    "model": "gpt-6.3-astra"
   },
   "Couldn’t add the citation.": {
     "revision": "b9d3098944afb205ca2411d00e388e6b7ce7126ceb54d96b0569e23a7c4aa8b1",
@@ -2983,6 +3068,21 @@
     "textHash": "07f91c406db169c1667901ddfdb7a69e97426df356b25bee780c8b9702670efe",
     "model": "codex"
   },
+  "Dictate into tasks and PDF notes. Stop to review, or send while recording.": {
+    "revision": "69f2342b747b20485ba307583ca551cbf158553b9e85f3951572e6e145cecff0",
+    "textHash": "bf1026619d030147bd7beef2df8055f72440db9890f5b2f168bbed5111346c09",
+    "model": "gpt-6.3-astra"
+  },
+  "Dictation shortcut": {
+    "revision": "19f02cd70d43a5eb8e8b52875389a639252c115a7a4963973cf67ac30d497217",
+    "textHash": "e2b91047a4fca3942708e1f2571762890349288022950ec3221c1df4d47cf510",
+    "model": "gpt-6.3-astra"
+  },
+  "Dictionary": {
+    "revision": "7833fd5ecca06020b5cc1a81a7144332a84c40046e025bd56803148ba1f039e6",
+    "textHash": "b2c24d57e5065bf7117c5d544cbee090ffafc15bec9e44482ce93be1ce759cd7",
+    "model": "gpt-6.3-astra"
+  },
   "Difference {current} of {total}": {
     "revision": "ab23f9d8a4e447b2d956729d923bfb7c8b9b66731385072cdbd212d48ce9cf0e",
     "textHash": "daa454d0a46ecc2e4b02cca7f3729612d56fb330cd63346a2cebe5d915deccad",
@@ -3068,7 +3168,7 @@
     "translation": "1d02bf74a3670e9464c88c6cbfcbf078294a0b5b9eee0391e1025ee2b117f757"
   },
   "Dismiss": {
-    "revision": "221df228e1a8217e8e873f524009fae151357aead28eae31c0bb8245c9162d0c",
+    "revision": "5913d57c83524805b9dde5c8ded934ad071beda9c609ba1e9909e138f06a737a",
     "textHash": "0a2fe40efa3ce331c2dbf052a23ca1a83d9576d98e7a335b218a1edbd3f4986e",
     "model": "gemini-4-neon-medium"
   },
@@ -3146,6 +3246,11 @@
     "revision": "7fa58bd0c166d72b3f07b0fe480f72facee313136a9063b4410a41d2971b5d67",
     "textHash": "195dc09f945dfbb093373e1def7ba1870a33455063c3dce0e6e1f2b85ac91dda",
     "model": "gemini-4-argon-high"
+  },
+  "Download model": {
+    "revision": "6fbead0c8d6503fd4ccc6880719c176614225d3b2e260b036ad10337e668e79b",
+    "textHash": "af76283c53fb5b3f84ece01cc4f1f28afa5f19512c97f600609e27a49cc8a191",
+    "model": "gpt-6.3-astra"
   },
   "Download the latest desktop app for your system from GitHub Releases. Your documents and settings stay in place.": {
     "revision": "9bd7cbc463d555a504e7f7c288dd72c4838f235b3a216d0a0f286fe88da930b1",
@@ -3582,6 +3687,11 @@
     "textHash": "cd94881f8ccfbd74b85dd036b1b0a31c287f16e4270833d6ccc530e7488b8e6b",
     "model": "gemini-4-argon-medium"
   },
+  "Faster": {
+    "revision": "51f130597a31d1d430b3cd1095b437cba78d8e107aaef7003978e5cfa072673c",
+    "textHash": "ce2505d1b70811e5aa7e8e4f8f1502c49329b179f7bd779fffc6df7c7dba24d2",
+    "model": "gpt-6.3-astra"
+  },
   "Favorites": {
     "revision": "dedc6c70837190066095eef942e61f66a310260ea06a01a4b5ec396099417511",
     "textHash": "ad2c8ba9ac94925f642db108bbd6adae35dcb0abf32a191b80fbf2893a606d57",
@@ -3616,6 +3726,16 @@
     "revision": "3b75abebee7571df46919f33c49b9ec0c4f666b14621db5d27248bc327b5a958",
     "textHash": "b40b39f2596861b2eb6479bfb1f7f54fadb59f85e4b1ca756a57a6526f2fb27c",
     "model": "gemini-4-argon-medium"
+  },
+  "Filter by language": {
+    "revision": "a235efb1d3155dd4bff0f1bf2989d5cb41bf45badd2d0e65298f01200ca2067b",
+    "textHash": "ba399ab065d859704f4bc1716584be55528f69eb5ff1b97e9a946b493f9d5529",
+    "model": "gpt-6.3-astra"
+  },
+  "Filter silence": {
+    "revision": "a39dd8dabf5623189a2cadf15347b34162b3acd823fbd5bb1c1a137c4ffe8861",
+    "textHash": "54ec590dfc45ebc58ef6de42ec78462d4a36ea43e83d14e98f7f7ff89d9d0449",
+    "model": "gpt-6.3-astra"
   },
   "Filter tags": {
     "revision": "bb4d3a204d0aed7b3722c753af631b646ac672ea500440b4aa9bd5752ce8e39c",
@@ -3952,6 +4072,11 @@
     "textHash": "5503e8b6b9a01aee2a16e74537917c5e59ec79ff313c6def0c7534a54f59b1ab",
     "model": "gemini-4-argon-medium"
   },
+  "Hardware": {
+    "revision": "f1194d2b75db2eb8655679492159c94e83bf80cd4290468340871626637c6373",
+    "textHash": "7975300f01bc46f86e52e528b29955be87a361f05f2fb96e14629bc0a5495d03",
+    "model": "gpt-6.3-astra"
+  },
   "Help fix compilation": {
     "revision": "325c7b803afb00c0fe679ca6dab639f1be97bf17a7c63040e7d8a264d60db7d5",
     "textHash": "b8a03501f0fcc94f3b617b604bf3db5585c5996bbbee9b3f52d22cd9ae316efe",
@@ -3986,6 +4111,11 @@
     "revision": "7bd58adbc7bf5e8ce2e7f59c81142f7f7e07e6cbdf6eac204ecc581ef3e7894c",
     "textHash": "71614d6649e335f2bce6eb1efa16d4f96db660fc4e3663e22689c08382297ffa",
     "model": "Gemini 4 Carbon (Medium)"
+  },
+  "Hold": {
+    "revision": "55212ac4c444b52637bc55319d186f3b05be855e36c05bb8541e0ce9ed0bcf78",
+    "textHash": "54f0a5f4580e0f24a1eb43da816457892f6d3e41d0f67f691c59eea5d5f840f1",
+    "model": "gpt-6.3-astra"
   },
   "Hover over a highlighted key to see what it does.": {
     "revision": "fd3649ac8132eb634edd9659209b86b4d97810c2d8bb62f36c86360df2f0d0ec",
@@ -4051,6 +4181,11 @@
     "revision": "bf25a015ba4b7dc97d9c59bd1f7167adc775cfccb036056f7a444e0998d93fc8",
     "textHash": "535f9b83e21ac3b363d9de91a1bbef3ed835002c5f6092aa79ab9be873ea86e7",
     "model": "gemini-4-neon"
+  },
+  "Immediately": {
+    "revision": "071aa49b358343f087ee207bbac011b926a3e26922b473cab45e053a24632b27",
+    "textHash": "1150c441e8c259672e0626028887549a164ef73209eee8c8374d28dd038f9aa3",
+    "model": "gpt-6.3-astra"
   },
   "Import": {
     "revision": "023852a34ebaba8e3973bd206f35dbdbb7b8239fa2c9251b0efc7cd2b8ff82f2",
@@ -4557,6 +4692,11 @@
     "textHash": "a1e6dc19ea73be7f629efcdde342930aba7583a6bf92e353bc541f1ac7a9fc57",
     "model": "gemini-4-neon-medium"
   },
+  "Linked": {
+    "revision": "28c801d6f496da88869cbffc7718a3133af816235863f320028f10adc5acd8df",
+    "textHash": "f81cb860530b8d8c0de9290e743177ead52f1890bbafb68fe82502a8d96cdcb1",
+    "model": "gpt-6.3-astra"
+  },
   "Listed with \\nocite{*}; no sentence cites it.": {
     "revision": "6d1010015e13d752fb989f3e9cc3402086755921c11d6905568fb67c695e3f50",
     "textHash": "4b96784217c70a10f283474a7722b7601ce4173fbb24b0b5d8e5c522745c04cb",
@@ -4653,9 +4793,14 @@
     "model": "gemini-4-neon-medium"
   },
   "Loading…": {
-    "revision": "859aa086c6429d89fecb9fcbd0c25e6ce4f45172f97782e096b24cad8c7fffa1",
+    "revision": "03bb5b1cdc0696bc421ef49353a4c061e497b004e32bd210c9054111ad5fa213",
     "textHash": "6cc1bbba0f84d197bb42da0098be583bd0113c1a437cc797ccd6d9394a1a6e30",
     "model": "Gemini 4 Carbon (Medium)"
+  },
+  "Local transcription is unavailable on this computer.": {
+    "revision": "70f02d4e4449aae9e99d4b1a6edb1fcb75561cbff9c4579557a890816222055c",
+    "textHash": "99707dfc77cd2667457d6b63a98e1795244cc9630d9d6dffc5a52237e1564354",
+    "model": "gpt-6.3-astra"
   },
   "Location": {
     "revision": "25bb1d6aa84ce0ee0069bffa1744a9c6654548a8868311992c6ea80fa9f856c9",
@@ -4882,6 +5027,16 @@
     "textHash": "b2ce8127a33443768346431127af442069d753e3495cc4614a40ce5b0e25824a",
     "model": "gemini-4-argon-medium"
   },
+  "Microphone": {
+    "revision": "61ff3112845c850fb44eee66ff6b6e68d4f19a6cf6780679b84e96f0c28ebcb0",
+    "textHash": "39aa7e5f1a46a860954f5a7d0c44dc61dc87f3141040f18d30c6b51dae9960c0",
+    "model": "gpt-6.3-astra"
+  },
+  "Microphone access requires HTTPS or localhost and a supported browser.": {
+    "revision": "a5dfb6d4c0561bf94bf25004c2ca8371b752b5c9d123fcfd9225b4a5fcae8eef",
+    "textHash": "e0c3844974e03c2ba4aee2bb65d9b7b3d02e885055b9d1739823568654236d5e",
+    "model": "gpt-6.3-astra"
+  },
   "Minimize window": {
     "revision": "bf52d4501241f6feb045d7ed9eba0718389d4765b9e278dbaefb94771a9f517a",
     "textHash": "30feeed213865ed3b6066ee83004ccfb3c09f74a08f9d697bfe6f6d6c8d101ab",
@@ -4918,7 +5073,7 @@
     "model": "gemini-4-argon-medium"
   },
   "Model": {
-    "revision": "49448fc2ff2966a3d09c9e7648b540072545db0e526375ca21a30a118985d908",
+    "revision": "061c9bd4605d8d6443767e542171b77ff1cf034badcfbf130b8df237361c9f12",
     "textHash": "a5ab3212dad17406ed775429f0eae8c5c3ed98ec57b11d8cab9da479c94582ab",
     "model": "gemini-4-argon-medium"
   },
@@ -4927,10 +5082,25 @@
     "textHash": "975ddf25258d4a3ed82df4682517c807fd5701ee3327aba1d9161b027cac9869",
     "model": "gemini-4-argon-medium"
   },
+  "Model download failed. Try again.": {
+    "revision": "1cb2d849da5a3d064c4daa1a97d4ea67ace62c42309cd6c44837839a0fbc8dd9",
+    "textHash": "50d82d9bf29060274863fc0817b6ec9c8f3b702d3414c5ce70c4430d43d88fe2",
+    "model": "gpt-6.3-astra"
+  },
+  "Model file or folder": {
+    "revision": "d3fded33d7dfa88945b79bd2f61258635a9b2a6db2d684ac616cf5f22fb241f2",
+    "textHash": "8c9c5b1363fa9ac24fc4fc2383af1e3eeb29a399b001d5277b30d6c1b1110da5",
+    "model": "gpt-6.3-astra"
+  },
   "Model output": {
     "revision": "0b302cf5546c6e4f76cbc23d8ca3fc078eb4e6ea452224207dde83a60d825738",
     "textHash": "fa3dabe93c426b861ffddb995fc933ba998a27ddf00e22d6c09b5e8d8798f204",
     "model": "gemini-4-argon-medium"
+  },
+  "Model ready. Press the microphone to record.": {
+    "revision": "47553fb7c4f55acd4f098bec616560e695a3973553eb17dfbc178189827eb5c1",
+    "textHash": "c47f1a7f90bd55387741de532caaad57652bcc9b7efaed6d4fa46edc6e262f69",
+    "model": "gpt-6.3-astra"
   },
   "Model settings": {
     "revision": "f1804408e0b6a69192535851b0fa2f2b5be25434b8c70d2813532c8617350b83",
@@ -4956,6 +5126,11 @@
     "revision": "c245b4afa96f5e50b1f5fd2c58556dcc7f0b82c597fcc62c73a69c986300797c",
     "textHash": "079552d3fad410a57de0b9a8b44a6118d91f7b8682f71876174ed1eb747caafb",
     "model": "gemini-4-argon-medium"
+  },
+  "More accurate": {
+    "revision": "049fdeb64d9523139835e83273b419f162c866452fa6a6de2c70fa6aa09d0c37",
+    "textHash": "575a0e7f33aa33bd5bfe4158a4efbe5363a61812dc767cbb13b9c24ce2cdc5c8",
+    "model": "gpt-6.3-astra"
   },
   "More actions for this preference": {
     "revision": "f328e412c49371401b1ebb5babcb0dc361c7cd09884642d33f311a261bb04273",
@@ -4988,7 +5163,7 @@
     "model": "gemini-4-neon-medium"
   },
   "Move down": {
-    "revision": "7d84a2cbb65daa51467617f9f6e3ee629836cafea1295f9630ea3d014aa14a96",
+    "revision": "ad5786411fe2c68912022d4ef5f62675b6f19a116f01c40ecf9864051fe9b848",
     "textHash": "b063a2b49f639a408fe616cb812074f41c6dcb4afc4e13ff313a02bd461aad35",
     "model": "manual"
   },
@@ -5048,7 +5223,7 @@
     "model": "gemini-4-neon-medium"
   },
   "Move up": {
-    "revision": "46f016bd349100eeb9d2242401259cd18107c94aeaeae85859bd85ec868c76f7",
+    "revision": "a9d960898609651b9230feac516be006f5e4725d61701ce1d8bf448ba53781c5",
     "textHash": "971b6d4927a96a8fcb51c10b92c12dbb349f01c1f0021c9b2e8de2592bd3eda8",
     "model": "manual"
   },
@@ -5472,6 +5647,11 @@
     "textHash": "9fae61fcbe6ba26f05ff8652c1e81204dbff06a8fac058a7a3d72e1e32eae8b3",
     "model": "gemini-4-neon-medium"
   },
+  "No speech detected.": {
+    "revision": "ced5966dcba4dee4a5cea3e1ecf8eba1818db200d65204734fdf4d5f9792fb66",
+    "textHash": "045c6cf00966d54da3ef75c4024032619f10f2ff9ddc62686d1bf88076b59c0d",
+    "model": "gpt-6.3-astra"
+  },
   "No tasks yet": {
     "revision": "7952bc92f2c8e6f7d5a92dc7113d91400a9e9a3148ca88021eae146bc0db767a",
     "textHash": "2df68ee66a5a9ec6f6808e1da77a437d6747718b195606560e5a30b22b57fd48",
@@ -5732,10 +5912,20 @@
     "textHash": "d320be50969edaec90b78455d9e757661f9e69ec54d8beed488d652c39d04931",
     "model": "gemini-4-neon-medium"
   },
+  "On this device": {
+    "revision": "0ef351bd1db1a1f8f9a0e4c59fff9333c00065f7a0affc31b336d5412188a972",
+    "textHash": "70cfbd4e4f3c65ca065d3b7d488924a475000f8d77be0dbc80bf700f685a7bf1",
+    "model": "gpt-6.3-astra"
+  },
   "One of your comments is not saved.": {
     "revision": "6efd4e34bb115d5d404e7f61935a631f58fe9e4673559240ad6bfa5dde0f698d",
     "textHash": "b47b94267210be624d7d57c5073e9ce8e05b0d94d51baa07e8897a721c12473f",
     "model": "gemini-4-neon-medium"
+  },
+  "One term per line. Separate alternate spellings with |.": {
+    "revision": "0343423a092eb55a63ad547d40b95d1e415e587965bee6c1ed270558e4cfa189",
+    "textHash": "4ddb5e82be51ba5125d0336227873b50b910efc3e229d6a49ee621c342e26aca",
+    "model": "gpt-6.3-astra"
   },
   "Online lookups are off in Settings: only PDFs from Zotero and the ones you add are used.": {
     "revision": "649559c4112a8409edad3765557d59e7c63c696631d5c47270a15971712eec26",
@@ -6427,6 +6617,11 @@
     "textHash": "3a0f3a26b3b7cd393aa1e594f791777f9d2ade51eca607b767da8fca0da5a01a",
     "model": "gemini-4-argon-medium"
   },
+  "Preparing dictation…": {
+    "revision": "f75273b7e824503c2d3322b58b87e912740ccbf5272ceef0bdc517977bcd6694",
+    "textHash": "f4ccf4bf84fbeb8342b2000ebc0d35e84c92f472adf2ec0d56b97a4e8cac1b48",
+    "model": "gpt-6.3-astra"
+  },
   "Preparing image…": {
     "revision": "b15f4997a7bbdbd08a52feec2a058ff5294b63794c3435e4be09b75e7b12b10c",
     "textHash": "c678e08cbc519a4893c053f92b05b0d67e4b12caa6f9f2ca455b58a6c99bcdb1",
@@ -6476,6 +6671,11 @@
     "revision": "fabb946299c1c7bc3d434f64ceb65af0ed375138ba44b6d3faaccee29f601616",
     "textHash": "a51840b20d6d16cde62e57e14b811cf37b37a74e05d5e504002b287a9b12926b",
     "model": "gemini-4-argon-medium"
+  },
+  "Press a shortcut": {
+    "revision": "f70649c87bb8df2e9e3d960ad95696ade89abb3252c5b0fed3834a5f839dc4cd",
+    "textHash": "1efbccfbb84b40536b4c841947020efd9ab8a4eb1768032119efdd5cb1513602",
+    "model": "gpt-6.3-astra"
   },
   "Preview": {
     "revision": "8149670a29581213cb7b64c0615e1a5cdd59aa7d2c4daab12eba32d82b466482",
@@ -6581,6 +6781,11 @@
     "revision": "67e1fd85d42103da07b0e904bec4c015e99d577ddfb06dea75761ca34f89b01a",
     "textHash": "4587b23387d6b7fce7cc80b6397ea8396d3ec2e66b6fefffacedbd398bba9a7c",
     "model": "gemini-4-argon-medium"
+  },
+  "Project dictionary": {
+    "revision": "7e026caa57b684a6fde0e5c78829850f2a90305cac6af309569aa25dedd45c57",
+    "textHash": "4b17acc8a4187bcce59aa3a67a0c6003e2676ee9ff5003347e0aafcfc66e3154",
+    "model": "gpt-6.3-astra"
   },
   "Proofread": {
     "revision": "92cb5223979fbdc463916f7689b30e310262a79942ca8f6dcf61aa45904bce83",
@@ -6868,7 +7073,7 @@
     "model": "codex-reviewed"
   },
   "Recommended": {
-    "revision": "b1c30db60afc9cabcf9c450b47ea36bc96e7ced768779f419c4afc0daa40168d",
+    "revision": "ef8497fc5ed2d175eca3e4869a6e2949925522fe02521da43400d28c74494853",
     "textHash": "5fa7218b756e8f6df1b34708390d0186fdbdb78625523f65dedb41178eb3b88e",
     "model": "gemini-4-argon-medium"
   },
@@ -6896,6 +7101,11 @@
     "revision": "a3a949348bc3e0bb212b8095a52143a3ea0ba44c6cf1c4ad12149c4d535d92c4",
     "textHash": "890086b16b4804070e738d2cd6b4966022becf5cd90d372afa97bc9f70b551c2",
     "model": "gemini-4-argon-medium"
+  },
+  "Recording": {
+    "revision": "a8d279e4eafb136ca524afdba95a2785c51b6bb9e869faa7efe7ec0ad474e59b",
+    "textHash": "b69c3e2ad8b0acec260310e42698299338ce964356ecde51c4e5f83758c4d96a",
+    "model": "gpt-6.3-astra"
   },
   "Red": {
     "revision": "145e818e31f2963c6714cbfd7f57d00306f2f50aaee6907e6e5c1ac425d2ec01",
@@ -7046,6 +7256,11 @@
     "revision": "3eb6924cdb657796f885a703ae7c77fbdec2b114cd3ae5f7ad1a8e82dfd9a363",
     "textHash": "4c9f6d8d7f70601aafa04d306f4efde3220b2ea243ba8929bb977a7aa7bb418d",
     "model": "gemini-4-neon-medium"
+  },
+  "Remove filler words": {
+    "revision": "2ea4a865dc24fe70afadc538e96a4a49118a79ae0dd29abd271a50c887402cd0",
+    "textHash": "9ddb394804d697ad4ea3bd59dc3b2a2cc8d42c6fabe8aa1e3ad98ea5ed8f4261",
+    "model": "gpt-6.3-astra"
   },
   "Remove from Collected": {
     "revision": "30e11d958402dc33137f7b21979dc4c3bec49386315d92101f57e3690adde6cc",
@@ -7307,7 +7522,7 @@
     "model": "curated"
   },
   "Reset": {
-    "revision": "0dad72ce06297c286348e4814e89989987327cba79167471ee26844e9f02f0c0",
+    "revision": "70e03a691867aae626d129409401be1e211f18f6f667c2609febc0605da0591c",
     "textHash": "c54fabd99e6202b6efff6d1f128398e316cd817c1a22771717dfd8c0eaa47d11",
     "model": "gemini-4-argon-medium"
   },
@@ -7382,7 +7597,7 @@
     "model": "gemini-4-argon-medium"
   },
   "Retry": {
-    "revision": "7ce93b7c59ad177e7d54726e57291c3fb5939f9f46164fe67efeabdd1346aaab",
+    "revision": "691e33e833cdc0099001683b3d55ac2ef9414158318a696437353c600c68097f",
     "textHash": "b9e10688be012d8bc2adc6ec05146367b389f70d59ac274dfe32361ba63956a5",
     "model": "gemini-4-neon-medium"
   },
@@ -7697,7 +7912,7 @@
     "model": "gemini-4-argon-medium"
   },
   "Save": {
-    "revision": "62b5d81f8f10a51fc970fc20a637a3cae12e3a954658b78884571dbbacf99355",
+    "revision": "2f11eec0e21d769b7fbe1fef1cb48a1cbbc587cce3425b405fdf4e6a901fd535",
     "textHash": "aef7cd5b2081351dcd4b3767cc84f77797ee1a945e758e8013961c283304b947",
     "model": "gemini-4-neon-medium"
   },
@@ -8065,6 +8280,11 @@
     "revision": "9ea7e1c53f06c2e71fb4442fdca93268aa91e5564a5599bf95e1d4aadaf1eabf",
     "textHash": "f14c53895a560f7dbe402fe9d7dec2ad02153efb5159c9b90040b5e88a24f16d",
     "model": "gemini-4-argon-medium"
+  },
+  "Send the transcript and surrounding draft to the cleanup model.": {
+    "revision": "ef0baa89e69d3a81462a9faaceccf32b886f125494c6a41619279c1a424f54a1",
+    "textHash": "5a800ed6452ae7e11ee4cc358ca59f01e79d1e128d13574e32b976689ce4dc73",
+    "model": "gpt-6.3-astra"
   },
   "Sending once the attachment is ready…": {
     "revision": "ab91c9a4f2e098aba908ea1eaf7cb927476de2959dcc579c5c24b2d284259c79",
@@ -8436,6 +8656,11 @@
     "textHash": "0a9bc2bfa48d85f30f283957af2d37cc3a44f87422af981852f2e451d65a319f",
     "model": "gemini-4-argon-medium"
   },
+  "Sign in with OpenRouter": {
+    "revision": "d24b216647204eab2544d12632078b4152cad5a88fb45c58e91b4ae82d822781",
+    "textHash": "92c7ef2641330d66c1fac19f5e4ffa5b9ca472b54fd96f322e6f85bbdf6742e3",
+    "model": "gpt-6.3-astra"
+  },
   "Sign in with Papilot Connect first.": {
     "revision": "bfbb3b8c7e3e6367b8f6d3ac51de96d9139f9882d8019a56791eb58395855995",
     "textHash": "695104b83399493d2b36f4916bd52b12de654b8f20c33b6e8370a1e2e46ec2d8",
@@ -8544,6 +8769,11 @@
     "revision": "ba7652c7303a01c1afa22afa10a0ba29c04c990eced1a3d695973fbbcf79b061",
     "textHash": "ccc4a465c3ef071d4df241a60ba016c2fcafd3afb6365099671570d86ec7198d",
     "model": "gemini-4-argon-medium"
+  },
+  "Skip": {
+    "revision": "c9420c9b7446d090a17b282c5944f956103cd7c494599e92f05a069622d72514",
+    "textHash": "d2ad993f02c491dac98b180f6c3b06e99b8461c28ae10fdb4440cef29dbce9f4",
+    "model": "gpt-6.3-astra"
   },
   "Skip approval prompts; native rules still apply": {
     "revision": "50aa110abd633a2fb7b63b28ce3812bf01e1ecb0f0f6c6cbfd50c8449add73ff",
@@ -8675,6 +8905,11 @@
     "textHash": "f7091975e9483045c71372101f38001dbbd8df4a6adb2983f7a29472ec39e7ec",
     "model": "manual"
   },
+  "Start dictation": {
+    "revision": "0be9b46328060749b4bc0375f505fbb7b26bd92a5c54abe6c63d350f1969642a",
+    "textHash": "0a30b8ffac769a095d28a7e75733de0006337369130dfbe341aec51a92249b82",
+    "model": "gpt-6.3-astra"
+  },
   "Start syncing": {
     "revision": "fec35fad425d408fcfc9024c5195471b05891c73a2f7314df2a32de218e51254",
     "textHash": "3df7969f5717878b357858d615c4e894d58e040a3081cb1df92e2ced01f36404",
@@ -8694,6 +8929,11 @@
     "revision": "6b33b71a9df15120a432f02de70cf346a4a4efba39e575e76c8d624e92afc6c0",
     "textHash": "440dad9db48608546a595a17729cf1e7280451520f0e065a159eee47bd80a723",
     "model": "curated"
+  },
+  "Starting microphone…": {
+    "revision": "11a8f559af20fb9eb1ed84ed09bbb4776bff3ee84ca24ea72b120de152a6823e",
+    "textHash": "f52fc0c0d6ec4c429d972531371630ad2353d2e010658bd8a48b13362b7eeb02",
+    "model": "gpt-6.3-astra"
   },
   "Stash": {
     "revision": "ef8fd534ed94f35caeb4d21ed0f34e819f5b46e63545d8d8fb647e839b38bc45",
@@ -8776,9 +9016,14 @@
     "model": "gemini-4-argon-medium"
   },
   "Stop": {
-    "revision": "08df8a2bb697c35725d900224749da024b9d70474a57c40824f236478088a4e0",
+    "revision": "79676750e22583e75ed62ba38f6186a3997f8ab63558e7bcb3b30e637e66965a",
     "textHash": "d36c5e504eb7c04c40d8ab5a3f2eb34d0146c02b599644cb97ad59f02b0509e4",
     "model": "gemini-4-argon-medium"
+  },
+  "Stop dictation": {
+    "revision": "ca99ff76c3981410d3d30cdfaf337fce562f7e14776e4919e5102971b2c14a79",
+    "textHash": "ebdc406561d54f7aca23a7e3828be59cbe71a559b2b3b2d32532475a79748de4",
+    "model": "gpt-6.3-astra"
   },
   "Stop sharing": {
     "revision": "c6696ab3a94308be6a2090583157ecf1f52795b197403b75256f3c21f6606e33",
@@ -8814,6 +9059,11 @@
     "revision": "5e9c541440a295d7f28b4bca682803a0ef2c095916ffe1a58e8ad6dff4eb7e5a",
     "textHash": "0586318b16fe084a68856edf154b56b7f9965b0e89cfe6a5e9a70d4532a05389",
     "model": "gemini-4-neon-medium"
+  },
+  "Streaming transcription": {
+    "revision": "701c620178ecea2dfefe3c15fd7286569006e3ed519d8d085dd73a451008bb2b",
+    "textHash": "6b3cfccd26c2aca2d5ece1cb5d2593e6653b0ec33498581944658f3360d0f2d7",
+    "model": "gpt-6.3-astra"
   },
   "Strike out text to ask for it to be removed. Open the mark to give a replacement.": {
     "revision": "ed0296a77d706a8f1b63ab2f5f0545a40c15e4ce5b5521ed615a5c001aa71aa2",
@@ -8974,6 +9224,11 @@
     "textHash": "f150afd3c5994d185052d4165729e1db8eae6914164b9471c3e583edfb1db020",
     "model": "gemini-4-argon-medium"
   },
+  "System default": {
+    "revision": "1282444f69e240263801552bedec54624e4716b30527a118ba074fa66d79933d",
+    "textHash": "f48584be4417b8222b4c5ac3a48d32d77a4446ae2662568e916183ce18413d36",
+    "model": "gpt-6.3-astra"
+  },
   "Tab actions": {
     "revision": "12f035e5c3c9408aae432de07a8b76e4f26feaf252324bd12b509ca6ece793f9",
     "textHash": "84a9721694cd168aa71504cfb6201fa80a4e6e4d8426f33e2f3ef9ad53389567",
@@ -9078,6 +9333,16 @@
     "revision": "c2236a41ab711699a776dacda7547b1200d04ed89b61724ff7d67d4b576908fb",
     "textHash": "e5f454cc6361b73df238594ee034072fc3db405bcef80a7cadda99139cf0af36",
     "model": "gpt-6.2-astra"
+  },
+  "Test microphone": {
+    "revision": "c167043a883ae4f4bcf9ce822bdd23a3ef693ae5460eaa938b260b739cc6baae",
+    "textHash": "06ae64f429c45158a703ad4e57fe1576be1da36e82ea5ef46565f616d51ac345",
+    "model": "gpt-6.3-astra"
+  },
+  "Test model": {
+    "revision": "f58e0c60ebeeb42fbc7391da07534fa0c2a257c7b49b293e95a34ecdf742a47e",
+    "textHash": "f1d38468bf337f2f3ea7273a76c756e7e1995947aa563901151e28bc3f3683fe",
+    "model": "gpt-6.3-astra"
   },
   "The PDF changed. Reopen this work and choose a note on the current PDF.": {
     "revision": "3155ebbcdc0fd44169b008d53e44348f35818fdb22c39189fd43d50579ea724d",
@@ -9193,6 +9458,11 @@
     "revision": "a62a686237b6ef589bb64e108e17526543a9291ab6d628a0126203a12cf042ff",
     "textHash": "d0c6393088f41777695626f461a3bca856a3879eab2881e8a5bb8e6244f34207",
     "model": "gemini-4-argon-medium"
+  },
+  "The first connected microphone is used.": {
+    "revision": "1702c40949744f1b3d76e4be75cac5f22b783ee03b239aac34657c63ccfd5d90",
+    "textHash": "7a998786725aa45c9ea4e7e951ea82ab5da95be0dfde0d159ec9e956b4daccdb",
+    "model": "gpt-6.3-astra"
   },
   "The folder with zotero.sqlite and storage. Zotero shows it in Settings, under Advanced, Files and Folders.": {
     "revision": "72c8750bd6f7510ccacb1dc63fd6b6ee54c95ec520fa925ecaaf789cd8426e29",
@@ -9636,6 +9906,11 @@
     "textHash": "3efde7a2f9d211e5715444f15d995fa2370afed1be9d0de2c79897719b9d1ff1",
     "model": "gemini-4-argon-medium"
   },
+  "Toggle": {
+    "revision": "85c6c40f422784aed971c8f20f67cddc84d8dd62c2f4920e23b590bacc3131f7",
+    "textHash": "6ad3863704d26be2115498da1095a275da7ba2a92a464bc7c157fa3456fc1bed",
+    "model": "gpt-6.3-astra"
+  },
   "Toggle dictation": {
     "revision": "f35cbd4ba9f88a8461a72cbc0af5cb448fa0f614928b0ab21dd52bfa80a63f43",
     "textHash": "559ab20089103fe6f51860b4d774a59de65f1dadc3c81928ff4b9f063282701c",
@@ -9680,6 +9955,31 @@
     "revision": "0c8315843cad4f143985faf22dc4c78213d6026e174612593fd395c700c27616",
     "textHash": "56bef65943619c09b2535b0a72c8dddce9a98e884ef52e9ba8534e0415142ce1",
     "model": "curated"
+  },
+  "Transcribe and send": {
+    "revision": "0fed558ac55c68e63f7f107cff5d01f9476700bf1d36f681767497cee4861abb",
+    "textHash": "24d9b1da12da87be18667b7826cbe118209591f63473fb5bc17f92dbb7c1dad3",
+    "model": "gpt-6.3-astra"
+  },
+  "Transcribe with": {
+    "revision": "d1c5e452485044dc99bb5da221409b051a9f4e5e6440ad3a779854bda2d74add",
+    "textHash": "dccbe74e6a419fd9c4066195f49d75bd0e59d72573637b946ef324193a337d77",
+    "model": "gpt-6.3-astra"
+  },
+  "Transcribing…": {
+    "revision": "07dcf02f94a13f5525e3dd0ebcd48fb50fd63dc326a86788c6f81a2aa14f859d",
+    "textHash": "ebf866a536ace9d766caf4b89da077c243b915d578d17f6a8cb2810eced28876",
+    "model": "gpt-6.3-astra"
+  },
+  "Transcription failed.": {
+    "revision": "3d0879c91b8697d02619331a009c2c09226babed47757cc2850c8e3a6e3fd291",
+    "textHash": "fee9f813f76a395147cb51a0ac9b77c49fc3d27bf5a5fae7f2573b6504626e96",
+    "model": "gpt-6.3-astra"
+  },
+  "Translate to English": {
+    "revision": "f1a477f8a07ad579b3bb4eb86e9ba2b5923b6b17f00a97cff85b3177b0134966",
+    "textHash": "457925038548a19fc86fca4e181040437c9daf18ac19ff905657b8e1a73f9777",
+    "model": "gpt-6.3-astra"
   },
   "Trash": {
     "revision": "1aef7123f36c90de4817b03aed6ee5a6216545638244160868a1b60d073dc6d0",
@@ -9767,7 +10067,7 @@
     "model": "gemini-4-argon-medium"
   },
   "Unavailable": {
-    "revision": "d80d9ffcfc57ab13593652f849c1aca69e88f75dea8ddb2487043ea8b1814257",
+    "revision": "408eb2020afe1563c69e4ecad17802f5402cb1c874e1fd844eef4aad4d909d09",
     "textHash": "60cf6b61c55f4a3f57d0a04cbdd48af059053cacfcbcebf2b01dc10716b949f7",
     "model": "gemini-4-argon-medium"
   },
@@ -9845,6 +10145,16 @@
     "revision": "ff9ce23b563ea7d0ebc7256aba59630e0639ed7f4a08ceb123cff209628b4186",
     "textHash": "82a25364a404584a1b45ecdbff939742304a778e7002aeecd07445e80185c5e2",
     "model": "gemini-4-argon-medium"
+  },
+  "Unload now": {
+    "revision": "f113e462e7c9dcd66173aba46023715c01079d2f41f3436c3e51f92557496ea1",
+    "textHash": "83e85ed8a3ee8b16baf1db838547368006567209d55142f5684e898f8be65e87",
+    "model": "gpt-6.3-astra"
+  },
+  "Unload when idle": {
+    "revision": "0c3962d25032eabbad5ef1cb2ee1e22895d6caca54986c52099b02ae29296dab",
+    "textHash": "38a46e43057c8ea83394a4082afa0a0302aed5f575670fe785f9aab22f26a5c7",
+    "model": "gpt-6.3-astra"
   },
   "Unlock (Esc)": {
     "revision": "7f97a2e4b9baee029b7c19df8b89909675a47057fb65b5fa14e0c9dfccfe09fe",
@@ -10106,6 +10416,21 @@
     "textHash": "b90aee65035aaede162936804a66d952ca3f2f8c997ab8d4f3b1f0dbe975cb98",
     "model": "manual"
   },
+  "Use env:NAME to reference an environment variable. Pasted keys are saved as plain text.": {
+    "revision": "b1507db77dcb79f1845c3a12d175ce77baf0d2e9798e6ed8dc6da941f932011a",
+    "textHash": "3ed1b1985fdd70df342bd661b18777ecc20661d89935e88fd797bb0691fe88dd",
+    "model": "gpt-6.3-astra"
+  },
+  "Use existing": {
+    "revision": "931669942e928d42984f2ca328b0a0b7f52f50f36ded430bf5c13b445b81bc3e",
+    "textHash": "f0ef6c7608782f99d36879322fba88fb8f88ddd60b970358db440ef8b8fb6afd",
+    "model": "gpt-6.3-astra"
+  },
+  "Use for dictation": {
+    "revision": "724f3d4805985cb19175f54543b75582ac77e47f021619d7db579139012c5abc",
+    "textHash": "8db066f3be48864903777c68f706cc81aea709229171aaa2daaca2306d2bbf59",
+    "model": "gpt-6.3-astra"
+  },
   "Use local": {
     "revision": "b2901a7147d64156bd583cf428cc1fa52fa1aca4f6168acff05fd3c1fb8eef24",
     "textHash": "566fc58fd8f555217ecb84f486580ebfa800e06edd869cd4c968feac2204b273",
@@ -10326,6 +10651,11 @@
     "textHash": "b30c90c6a50337e54a308d8c9792adcfef76fef65fd13d0d7f57f330c2b96eb9",
     "model": "gemini-4-argon-medium"
   },
+  "Voice input": {
+    "revision": "7247d8b27805c72b0adfc7360c35a1025d02f08c5d94fe8611797fdde7fc1f2e",
+    "textHash": "bf63e677e2c32a08018e2092475a921f75202aba75d8051760fdc53fd78e4bb4",
+    "model": "gpt-6.3-astra"
+  },
   "Volume": {
     "revision": "255b3fb67ce977d522591e013bf88f6e88b1f27e671c857179ed876dcb8f037e",
     "textHash": "b10fb966d72063f534774c7c6b404f4decca76ac283093ae65fef78d07c1b75e",
@@ -10490,6 +10820,11 @@
     "revision": "7f0c53d5481eb7b245f3f20ae261ea50507e8e05167270b2b37bd81743119ad3",
     "textHash": "53d86ff6eeb52c0979bf63813ee0cb5f44ada4d3855588e488dd98ae39affb33",
     "model": "gemini-4-neon-medium"
+  },
+  "Workspace computer": {
+    "revision": "672b71943598db27eec3915e8312102b02c0d86caf63d590559e41a44bf6c1f5",
+    "textHash": "97fd06e820103fdcc9957a7f34236ebba1388be28690e9b6ed572bde04e78b36",
+    "model": "gpt-6.3-astra"
   },
   "Workspace view": {
     "revision": "619a89c3511f86c83e0f7c9209b13340d417702affe752d9217e6362476d04a1",

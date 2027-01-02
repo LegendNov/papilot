@@ -1,3 +1,4 @@
+import { useDictation, type VoiceDraft } from './voice/dictation.tsx';
 import { Resource, ResourceLink } from './resources.tsx';
 import { Fragment, Suspense, lazy, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import '../../engine/src/web/legacy-storage.ts';
@@ -123,7 +124,7 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
   // Enter (see sendsMessage), and keeps its actions inside the same surface.
   // With skills, "/" opens the skill menu; the chosen skill sits above the text
   // as a chip, the text becomes optional, and Backspace in an empty box removes it.
-  function Composer({ projectId, taskId, label, value, placeholder, onChange, onSubmit, readOnly, autoFocus, inputRef, formRef: externalFormRef, footer, action, large, skills, skill, onSkill, attachments, browserResources, upload, filesDisabled, imageHint, reviewContent, syncContent, history, editingQueued, onCancelEdit, onEditLatestQueued, onSteerHeadQueued, pasted, collapsed, collapsedContent, onTextareaHeight, onFocusChange, onSkillMenuOpenChange }: { projectId?: string; taskId?: string; reviewContent?: React.ReactNode; syncContent?: React.ReactNode; editingQueued?: boolean; onCancelEdit?: () => void; onEditLatestQueued?: () => boolean; onSteerHeadQueued?: () => boolean; label: string; value: string; placeholder: string; onChange: (value: string, fromHistory?: boolean) => void; onSubmit: (options?: { alternate?: boolean }) => void; readOnly?: boolean; autoFocus?: boolean; inputRef?: React.RefObject<HTMLTextAreaElement | null>; formRef?: React.RefObject<HTMLFormElement | null>; footer: React.ReactNode | ((attach: () => void) => React.ReactNode); action: React.ReactNode; attachments?: AttachmentDraft; browserResources?: BrowserResourceDraft; upload?: UploadAttachment; filesDisabled?: boolean; imageHint?: boolean; large?: boolean; skills?: Skill[]; skill?: Skill | null; onSkill?: (skill: Skill | null) => void; history?: () => readonly string[]; pasted?: PastedTextDraft; collapsed?: boolean; collapsedContent?: React.ReactNode; onTextareaHeight?: (height: number) => void; onFocusChange?: (focused: boolean) => void; onSkillMenuOpenChange?: (open: boolean) => void }) {
+  function Composer({ projectId, taskId, voiceOwner, voiceDraft, voiceNotes, label, value, placeholder, onChange, onSubmit, readOnly, autoFocus, inputRef, formRef: externalFormRef, footer, action, large, skills, skill, onSkill, attachments, browserResources, upload, filesDisabled, imageHint, reviewContent, syncContent, history, editingQueued, onCancelEdit, onEditLatestQueued, onSteerHeadQueued, pasted, collapsed, collapsedContent, onTextareaHeight, onFocusChange, onSkillMenuOpenChange }: { projectId?: string; taskId?: string; voiceOwner?: string; voiceDraft?: VoiceDraft; voiceNotes?: () => unknown; reviewContent?: React.ReactNode; syncContent?: React.ReactNode; editingQueued?: boolean; onCancelEdit?: () => void; onEditLatestQueued?: () => boolean; onSteerHeadQueued?: () => boolean; label: string; value: string; placeholder: string; onChange: (value: string, fromHistory?: boolean) => void; onSubmit: (options?: { alternate?: boolean }) => void; readOnly?: boolean; autoFocus?: boolean; inputRef?: React.RefObject<HTMLTextAreaElement | null>; formRef?: React.RefObject<HTMLFormElement | null>; footer: React.ReactNode | ((attach: () => void) => React.ReactNode); action: React.ReactNode; attachments?: AttachmentDraft; browserResources?: BrowserResourceDraft; upload?: UploadAttachment; filesDisabled?: boolean; imageHint?: boolean; large?: boolean; skills?: Skill[]; skill?: Skill | null; onSkill?: (skill: Skill | null) => void; history?: () => readonly string[]; pasted?: PastedTextDraft; collapsed?: boolean; collapsedContent?: React.ReactNode; onTextareaHeight?: (height: number) => void; onFocusChange?: (focused: boolean) => void; onSkillMenuOpenChange?: (open: boolean) => void }) {
     const internalFormRef = useRef<HTMLFormElement>(null), formRef = externalFormRef || internalFormRef;
     const fallback = useRef<HTMLTextAreaElement>(null), input = inputRef || fallback;
     const fileInput = useRef<HTMLInputElement>(null), dragDepth = useRef(0), pasteAsPlainTextUntil = useRef(0);
@@ -259,6 +260,20 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
     }, [input, syncHeight, onTextareaHeight]);
     useEffect(() => { if (autoFocus && !touch()) input.current?.focus(); }, [autoFocus, input]);
     function edit(next: string) { historyState.current = resetPromptHistory(); onChange(next); }
+    // Paste chips, attachments and notes can change without an input event.
+    const submission = useRef<{ alternate: boolean; parts: unknown[] } | null>(null);
+    const parts = () => [skill?.id, pasted?.getSnapshot(), attachments?.getSnapshot(), browserResources?.getSnapshot(), voiceNotes?.()];
+    const voice = useDictation(input, voiceOwner || '', !!readOnly || !!collapsed || !voiceOwner, edit, () => {
+      const form = formRef.current;
+      const send = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const requested = submission.current;
+      if (send && !send.disabled && requested && parts().every((item, i) => item === requested.parts[i])) onSubmit({ alternate: requested.alternate });
+    }, voiceDraft);
+    function finishAndSend(alternate: boolean) {
+      if (!voice.recording) return;
+      submission.current = { alternate, parts: parts() };
+      voice.finishAndSend();
+    }
     // Let the textarea own text undo. Only replay a chip change when the
     // browser crosses the corresponding slash deletion in this draft.
     type SkillEdit = { before: string; after: string; previous: Skill | null; chosen: Skill };
@@ -354,6 +369,12 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
         if (paper && objects === undefined && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); return; }
         if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && matches.length) { e.preventDefault(); pick(matches[Math.min(active, matches.length - 1)]); return; }
       }
+      if (!composing && voice.blocked() && sendsMessage(e.nativeEvent, touch())) {
+        e.preventDefault();
+        finishAndSend(isAlternateSubmitKey(e.nativeEvent, loadSendKeyPreference(), isMacPlatform()));
+        return;
+      }
+      if (voice.blocked() && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
       if (e.key === 'ArrowUp' && !value && !readOnly && !composing && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && onEditLatestQueued) {
         if (onEditLatestQueued()) { e.preventDefault(); return; }
       }
@@ -390,7 +411,7 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
       }
     }
     const effectiveCollapsed = Boolean(collapsed && collapsedContent && !dragging);
-    return <form ref={formRef} className={'composer' + (large ? ' large' : '') + (dragging ? ' dragging' : '') + (editingQueued ? ' editing-queued' : '') + (effectiveCollapsed ? ' is-collapsed' : '')}
+    return <form ref={formRef} data-dictating={voice.busy || undefined} className={'composer' + (large ? ' large' : '') + (dragging ? ' dragging' : '') + (editingQueued ? ' editing-queued' : '') + (effectiveCollapsed ? ' is-collapsed' : '')}
       onDragEnter={event => { if (!hasFiles(event.dataTransfer)) return; event.preventDefault(); if (canAttach && ++dragDepth.current === 1) setDragging(true); }}
       onDragOver={event => { if (hasFiles(event.dataTransfer)) { event.preventDefault(); event.dataTransfer.dropEffect = canAttach ? 'copy' : 'none'; } }}
       onDragLeave={event => { if (!hasFiles(event.dataTransfer)) return; event.preventDefault(); if (--dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } }}
@@ -417,7 +438,7 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
           }
         }
       }}
-      onSubmit={e => { e.preventDefault(); onSubmit(); }} onPointerDown={surfacePointerDown} onClick={surfaceClick}>
+      onSubmit={e => { e.preventDefault(); if (voice.blocked()) finishAndSend(false); else onSubmit(); }} onPointerDown={surfacePointerDown} onClick={surfaceClick}>
       {effectiveCollapsed && collapsedContent}
       {syncContent}
       {reviewContent}
@@ -443,7 +464,11 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
       <textarea ref={input} rows={1} aria-label={label} placeholder={skill ? (skill.source !== 'builtin' && skill.hint) || t('Details (optional)') : placeholder} value={value} readOnly={readOnly} onChange={inputChange} onSelect={e => track(e.currentTarget)} onKeyDown={keyDown}
         onFocus={e => { track(e.currentTarget); onFocusChange?.(true); }} onBlur={() => { setCaret(-1); onFocusChange?.(false); }}
         {...(projectId || onSkill && skills?.length ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? menuId : undefined, 'aria-activedescendant': open && matches.length ? `${menuId}-${Math.min(active, matches.length - 1)}` : undefined } : {})}/>
-      <div className="composer-footer">{typeof footer === 'function' ? footer(() => fileInput.current?.click()) : footer}{action}</div>
+      {voice.status}
+      <div className="composer-footer">{typeof footer === 'function' ? footer(() => fileInput.current?.click()) : footer}{voice.button}{voice.busy ?
+        <button type="button" className="send-button" disabled={!voice.recording} aria-label={t('Transcribe and send')} title={t('Transcribe and send')}
+          onClick={e => finishAndSend(isAlternateDispatchModifier(e.nativeEvent, isMacPlatform()))}><Icon name="arrowUp" size={18}/></button>
+        : action}</div>
     </form>;
   }
 
@@ -971,7 +996,7 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
     }, []);
     const closeStashMenu = useCallback(() => setStashMenuAnchor(null), []);
     function stashCurrentDraft() {
-      if (!allowPowerComposer || sending || blocked) return;
+      if (!allowPowerComposer || sending || blocked || composerFormRef.current?.dataset.dictating) return;
       const currentPasted = pasted.draft.getSnapshot().chunks;
       const payload = { text: composer.text, skillId: skill?.id, pasted: currentPasted };
       if (!hasStashableContent(payload)) {
@@ -1041,7 +1066,7 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
       return () => view.removeEventListener('keydown', onKeyDown, true);
     }, []);
     function restoreStashedDraft(entry: ComposerStashEntry) {
-      if (!allowPowerComposer || sending || blocked) return;
+      if (!allowPowerComposer || sending || blocked || composerFormRef.current?.dataset.dictating) return;
       // Preserve a skill-only stash entry if that skill is currently unavailable.
       if (entry.skillId && !entry.text.trim() && !(entry.pasted?.length) && !skills.some(item => item.id === entry.skillId)) {
         reportError(t('Could not stash this draft.'));
@@ -2041,6 +2066,9 @@ export function createConversation(api: ConversationApi, canSendHeld: (taskId: s
           />
         )}
         <Composer projectId={task.projectId} taskId={task.worktree ? task.id : undefined}
+          voiceOwner={task.id + ':' + (editingQueued?.id || '')}
+          voiceDraft={editingQueued ? undefined : { task: { id: task.id, composer }, label: task.title || task.name, edit: apply => composer.edit(apply(composer.getSnapshot().text)) }}
+          voiceNotes={reviewNotes.getSnapshot}
           formRef={composerFormRef}
           editingQueued={Boolean(editingQueued)}
           onCancelEdit={cancelEditQueued}

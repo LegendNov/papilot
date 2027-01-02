@@ -11,6 +11,8 @@ import { isZoteroItem } from './zotero-link.js';
 import { chooseEnvironment } from './environment-window.js';
 import { readEnvironment, saveEnvironment, prepareWsl, startWsl, linuxPath, type Environment } from './wsl.js';
 import { overleafSignIn } from './overleaf-sign-in.js';
+import { appleSpeech } from './apple-speech.js';
+import { workspaceMicrophone } from './microphone.js';
 import { typelessControl } from './typeless-control.js';
 import { detectWindowButtons, windowButtonsArgument, type WindowButtons } from './window-buttons.js';
 import { isPopout, isZoom, popoutBounds, popoutPlaces, slimPopout, trafficLights } from './popout-windows.js';
@@ -233,6 +235,13 @@ else {
       },
     });
     const appPage = (event: Electron.IpcMainInvokeEvent) => window && event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame && event.senderFrame && new URL(event.senderFrame.url).origin === origin;
+    ipcMain.handle('papilot:apple-speech', (event, action, language, bytes) =>
+      isWorkspace(event.sender) && event.senderFrame === event.sender.mainFrame && event.sender.getURL().startsWith(origin + '/')
+        ? appleSpeech(action, language, bytes) : null);
+    ipcMain.handle('papilot:choose-speech-model', async event => {
+      if (!appPage(event)) return null;
+      return choosePath(window!, { properties: ['openFile'], filters: [{ name: 'GGUF', extensions: ['gguf'] }] });
+    });
     ipcMain.handle('papilot:typeless-status', event => process.platform === 'darwin' && appPage(event) ? typeless.status() : { status: 'unavailable' });
     ipcMain.handle('papilot:typeless-shortcut', async (event, inputId: unknown) => {
       if (process.platform !== 'darwin' || !appPage(event) || typeof inputId !== 'string' || inputId.length > 200) return { status: 'unavailable' };
@@ -623,7 +632,12 @@ else {
       env.PAPILOT_DESKTOP_KEEP_AWAKE = '1';
       return env;
     };
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    const isWorkspace = (contents: Electron.WebContents | null) => !!contents && !contents.isDestroyed() &&
+      (contents === window?.webContents || [...popouts.keys()].some(child => child.webContents === contents));
+    session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) =>
+      workspaceMicrophone(origin, isWorkspace(contents), permission, details));
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
+      callback(workspaceMicrophone(origin, isWorkspace(contents), permission, details)));
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { label: 'Papilot', submenu: [
         { role: 'about' },

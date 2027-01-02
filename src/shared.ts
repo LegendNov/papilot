@@ -469,6 +469,36 @@ export function hasUniqueQuestionIds(questions: readonly AgentQuestion[]): boole
 /** What the author answered, kept in the timeline. A secret answer is recorded as given, never as written. */
 export interface AnsweredQuestion { question: string; header?: string; answers: string[]; secret?: true; literalOptions?: boolean }
 export interface PendingRequest { id: string; taskId: string; method: string; params: Record<string, any>; createdAt: number }
+export type VoiceCloud = 'openai' | 'xai' | 'elevenlabs' | 'openrouter';
+export interface VoiceOptions {
+  provider: 'local' | VoiceCloud;
+  model: string;
+  language: string;
+  translate: boolean;
+  acceleration: 'cpu' | 'auto' | `gpu:${string}`;
+  cue?: string;
+  filterSilence: boolean;
+  fillers: boolean;
+  dictionary: string;
+  unload: number;
+}
+export interface VoiceStatus {
+  supported: boolean;
+  local: boolean;
+  configured: VoiceCloud[];
+  models: {
+    id: string; name: string; size: number; license: string; installed: boolean; linked?: boolean;
+    languages: string[]; supportsTranslation: boolean; supportsLanguageDetection: boolean; supportsStreaming: boolean;
+    benchmark?: { accuracy: Record<string, { grade: string; errorPercent: number }>; secondsPer30s: { cpu?: number | null; accelerated: number | null } };
+  }[];
+  tier?: 'cpu' | 'accelerated';
+  devices?: { id: string; name: string }[];
+  environmentKeys?: VoiceCloud[];
+  download?: { id: string; bytes: number; total: number };
+  failed?: string;
+  loaded?: string;
+}
+
 export type AgentId = 'papilot' | 'pi' | 'codex' | 'claude' | 'antigravity' | 'kimi' | 'cursor' | 'copilot' | 'grok' | 'opencode' | 'qwen' | 'glm' | 'zcode' | 'deepseek' | 'qoder' | 'codebuddy' | 'workbuddy' | 'omp' | 'collaboration' | 'chatgpt';
 // Every agent Papilot can drive, in menu order. Only the ones found on the host are offered.
 export const AGENT_IDS: AgentId[] = ['papilot', 'pi', 'codex', 'claude', 'cursor', 'copilot', 'grok', 'antigravity', 'kimi', 'glm', 'zcode', 'deepseek', 'qwen', 'opencode', 'qoder', 'codebuddy', 'workbuddy', 'omp', 'collaboration', 'chatgpt'];

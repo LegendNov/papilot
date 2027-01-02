@@ -7,13 +7,13 @@ module.exports = {
   protocols: [{ name: 'Papilot', schemes: ['papilot'] }],
   directories: { app: '.desktop/app', output: 'release/desktop', buildResources: 'desktop/assets' },
   files: [
-    '*.js', '*.mjs', '*.cjs', 'browser/*.js', '*.html', '*.css', 'git-distribution.json', 'git-defaults.config', 'git-licenses/**', 'typeless-keyboard', 'package.json',
+    '*.js', '*.mjs', '*.cjs', 'browser/*.js', '*.html', '*.css', 'git-distribution.json', 'git-defaults.config', 'git-licenses/**', 'typeless-keyboard', 'apple-speech', 'package.json',
     ...(process.platform === 'win32' ? ['windows-update.ps1'] : []),
     ...(process.platform === 'darwin' ? ['macos-update.sh'] : []),
     ...(process.platform === 'linux' ? ['linux-appimage-update.sh'] : []),
     '!node_modules{,/**/*}',
   ],
-  asarUnpack: ['typeless-keyboard'],
+  asarUnpack: ['typeless-keyboard', 'apple-speech'],
   extraResources: [
     { from: '.desktop/server', to: 'server' },
     // electron-builder's generic file copier skips root node_modules.
@@ -27,6 +27,8 @@ module.exports = {
   npmRebuild: false,
   artifactName: 'Papilot-${version}-${os}-${arch}.${ext}',
   mac: { category: 'public.app-category.productivity', icon: 'desktop/assets/icon.icns', target: ['dmg', 'zip'],
+    extendInfo: { NSMicrophoneUsageDescription: 'Papilot uses the microphone to dictate task instructions and PDF notes.' },
+    entitlements: 'desktop/entitlements.mac.plist',
     // Local builds are ad hoc signed. Only opt into a certificate explicitly.
     identity: process.env.CSC_NAME || (process.env.CSC_LINK ? undefined : '-'),
   },
